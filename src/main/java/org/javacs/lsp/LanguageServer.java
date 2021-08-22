@@ -1,5 +1,6 @@
 package org.javacs.lsp;
 
+import com.google.gson.JsonElement;
 import java.util.List;
 import java.util.Optional;
 
@@ -113,8 +114,15 @@ public class LanguageServer {
     }
 
     public List<DocumentLink> documentLink(DocumentLinkParams params) {
+        throw new RuntimeException("");
+    }
+
+    public boolean customRequest(String methodName, JsonElement e) {
         throw new RuntimeException("Unimplemented");
     }
 
+    public void sendClasspathAck(){
+        throw new RuntimeException("Unimplemented");
+    }
     public void doAsyncWork() {}
 }

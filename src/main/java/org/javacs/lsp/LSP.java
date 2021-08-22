@@ -429,13 +429,6 @@ public class LSP {
                             respond(send, r.id, response);
                             break;
                         }
-                    case "textDocument/formatting":
-                        {
-                            var params = gson.fromJson(r.params, DocumentFormattingParams.class);
-                            var response = server.formatting(params);
-                            respond(send, r.id, response);
-                            break;
-                        }
                     case "textDocument/foldingRange":
                         {
                             var params = gson.fromJson(r.params, FoldingRangeParams.class);
@@ -447,7 +440,15 @@ public class LSP {
                         // Already handled in peek(message)
                         break;
                     default:
-                        LOG.warning(String.format("Don't know what to do with method `%s`", r.method));
+                        if (r.method.trim().startsWith("custom/")) {
+                            if (server.customRequest(r.method, r.params) == false) {
+                                LOG.warning(String.format("Don't know what to do with method `%s`", r.method));
+                            }
+                            else{
+                                 server.sendClasspathAck();
+                            }
+                            break;
+                        }
                 }
             } catch (Exception e) {
                 LOG.log(Level.SEVERE, e.getMessage(), e);

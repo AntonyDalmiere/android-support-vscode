@@ -33,10 +33,11 @@ class JavaLanguageServer extends LanguageServer {
     private JsonObject cacheSettings;
     private JsonObject settings = new JsonObject();
     private boolean modifiedBuild = true;
+    private ArrayList<String> classpath = new ArrayList<>();
 
     JavaCompilerService compiler() {
         if (needsCompiler()) {
-            cacheCompiler = createCompiler();
+            cacheCompiler = createCompiler(classpath);
             cacheSettings = settings;
             modifiedBuild = false;
         }
@@ -72,75 +73,20 @@ class JavaLanguageServer extends LanguageServer {
         }
     }
 
-    private void javaStartProgress(JavaStartProgressParams params) {
-        client.customNotification("java/startProgress", GSON.toJsonTree(params));
+    public void sendClasspathAck(){
+        JsonObject objFinished = new JsonObject();
+        objFinished.addProperty("type", "finish");
+        client.customNotification("java/reportProgress", objFinished);
     }
-
-    private void javaReportProgress(JavaReportProgressParams params) {
-        client.customNotification("java/reportProgress", GSON.toJsonTree(params));
-    }
-
-    private void javaEndProgress() {
-        client.customNotification("java/endProgress", JsonNull.INSTANCE);
-    }
-
-    private JavaCompilerService createCompiler() {
+    private JavaCompilerService createCompiler(ArrayList<String> listClasspaths) {
         Objects.requireNonNull(workspaceRoot, "Can't create compiler because workspaceRoot has not been initialized");
 
-        javaStartProgress(new JavaStartProgressParams("Configure javac"));
-        javaReportProgress(new JavaReportProgressParams("Finding source roots"));
-
-        var externalDependencies = externalDependencies();
-        var classPath = classPath();
-        var addExports = addExports();
-        // If classpath is specified by the user, don't infer anything
-        if (!classPath.isEmpty()) {
-            javaEndProgress();
-            return new JavaCompilerService(classPath, Collections.emptySet(), addExports);
+        Set<Path> listPathClasspath = new HashSet<>();
+        int i = 0;
+        for (String c : listClasspaths) {
+            listPathClasspath.add(Paths.get(c));
         }
-        // Otherwise, combine inference with user-specified external dependencies
-        else {
-            var infer = new InferConfig(workspaceRoot, externalDependencies);
-
-            javaReportProgress(new JavaReportProgressParams("Inferring class path"));
-            classPath = infer.classPath();
-
-            javaReportProgress(new JavaReportProgressParams("Inferring doc path"));
-            var docPath = infer.buildDocPath();
-
-            javaEndProgress();
-            return new JavaCompilerService(classPath, docPath, addExports);
-        }
-    }
-
-    private Set<String> externalDependencies() {
-        if (!settings.has("externalDependencies")) return Set.of();
-        var array = settings.getAsJsonArray("externalDependencies");
-        var strings = new HashSet<String>();
-        for (var each : array) {
-            strings.add(each.getAsString());
-        }
-        return strings;
-    }
-
-    private Set<Path> classPath() {
-        if (!settings.has("classPath")) return Set.of();
-        var array = settings.getAsJsonArray("classPath");
-        var paths = new HashSet<Path>();
-        for (var each : array) {
-            paths.add(Paths.get(each.getAsString()).toAbsolutePath());
-        }
-        return paths;
-    }
-
-    private Set<String> addExports() {
-        if (!settings.has("addExports")) return Set.of();
-        var array = settings.getAsJsonArray("addExports");
-        var strings = new HashSet<String>();
-        for (var each : array) {
-            strings.add(each.getAsString());
-        }
-        return strings;
+        return new JavaCompilerService(listPathClasspath, listPathClasspath, Collections.emptySet());
     }
 
     @Override
@@ -167,7 +113,6 @@ class JavaLanguageServer extends LanguageServer {
         c.addProperty("definitionProvider", true);
         c.addProperty("workspaceSymbolProvider", true);
         c.addProperty("documentSymbolProvider", true);
-        c.addProperty("documentFormattingProvider", true);
         var codeLensOptions = new JsonObject();
         c.add("codeLensProvider", codeLensOptions);
         c.addProperty("foldingRangeProvider", true);
@@ -179,9 +124,7 @@ class JavaLanguageServer extends LanguageServer {
         return new InitializeResult(c);
     }
 
-    private static final String[] watchFiles = {
-        "**/*.java", "**/pom.xml", "**/BUILD",
-    };
+    private static final String[] watchFiles = {"**/*.java"};
 
     @Override
     public void initialized() {
@@ -214,9 +157,18 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public void didChangeConfiguration(DidChangeConfigurationParams change) {
-        var java = change.settings.getAsJsonObject().get("java");
-        LOG.info("Received java settings " + java);
-        settings = java.getAsJsonObject();
+        var java = change.settings.getAsJsonObject().getAsJsonObject("java");
+        var android = change.settings.getAsJsonObject().getAsJsonObject("android");
+        Set<Map.Entry<String, com.google.gson.JsonElement>> r = new HashSet<>(java.entrySet());
+        if (android != null) {
+            r.addAll(android.entrySet());
+        }
+        JsonObject re = new JsonObject();
+        for (Map.Entry<String, com.google.gson.JsonElement> e : r) {
+            re.add(e.getKey(), e.getValue());
+        }
+        LOG.info("Received java settings ->  " + re);
+        settings = re;
     }
 
     @Override
@@ -236,13 +188,6 @@ class JavaLanguageServer extends LanguageServer {
                         break;
                 }
                 return;
-            }
-            var name = file.getFileName().toString();
-            switch (name) {
-                case "BUILD":
-                case "pom.xml":
-                    LOG.info("Compiler needs to be re-created because " + file + " has changed");
-                    modifiedBuild = true;
             }
         }
     }
@@ -333,17 +278,6 @@ class JavaLanguageServer extends LanguageServer {
     @Override
     public CodeLens resolveCodeLens(CodeLens unresolved) {
         return null;
-    }
-
-    @Override
-    public List<TextEdit> formatting(DocumentFormattingParams params) {
-        var edits = new ArrayList<TextEdit>();
-        var file = Paths.get(params.textDocument.uri);
-        var fixImports = new AutoFixImports(file).rewrite(compiler()).get(file);
-        Collections.addAll(edits, fixImports);
-        var addOverrides = new AutoAddOverrides(file).rewrite(compiler()).get(file);
-        Collections.addAll(edits, addOverrides);
-        return edits;
     }
 
     @Override
@@ -522,6 +456,32 @@ class JavaLanguageServer extends LanguageServer {
         if (uncheckedChanges && FileStore.activeDocuments().contains(lastEdited)) {
             lint(List.of(lastEdited));
             uncheckedChanges = false;
+        }
+    }
+
+    @Override
+    public boolean customRequest(String methodName, JsonElement e) {
+        LOG.info("Custom request received.");
+        switch (methodName) {
+            case "custom/classpathUpdate":
+                try {
+                    classpath.clear();
+                    JsonArray classpathJsonArray = e.getAsJsonArray();
+
+                    for (int i = 0; i < classpathJsonArray.size(); i++) {
+                        classpath.add(classpathJsonArray.get(i).getAsString());
+                    }
+
+                    modifiedBuild = true;
+                    lint(FileStore.activeDocuments());
+
+                    return true;
+                } catch (Exception exception) {
+                    LOG.warning("Error of custom method : " + exception.toString());
+                    return false;
+                }
+            default:
+                return false;
         }
     }
 
