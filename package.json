@@ -1,17 +1,17 @@
 {
-    "name": "vscode-javac",
-    "displayName": "Java Language Support",
-    "description": "Java support using the Java Compiler API",
+    "name": "android-support",
+    "displayName": "Android Development Support",
+    "description": "Provide linting, syntax highlighting,run,autocomplete,symbol hover,go to implementation and more...",
     "icon": "icon.png",
-    "version": "0.2.38",
-    "publisher": "georgewfraser",
+    "version": "0.1.0",
+    "publisher": "AntonyDalmiere",
     "repository": {
         "type": "git",
         "url": "https://github.com/georgewfraser/java-language-server"
     },
     "license": "MIT",
     "engines": {
-        "vscode": "^1.37.0"
+        "vscode": "^1.40.0"
     },
     "categories": [
         "Debuggers",
@@ -19,14 +19,26 @@
         "Linters"
     ],
     "keywords": [
+        "android",
         "java"
     ],
     "activationEvents": [
-        "onLanguage:java",
-        "onDebug"
+        "workspaceContains:**/AndroidManifest.xml"
     ],
     "main": "./out/lib/extension",
     "contributes": {
+        "taskDefinitions": [
+            {
+                "type": "android",
+                "required": ["name"],
+                "properties": {
+                    "name":{
+                        "type" : "string",
+                        "description": "Target task name."
+                    }
+                }
+            }
+        ],
         "languages": [
             {
                 "id": "java",
@@ -53,54 +65,11 @@
             }
         ],
         "configuration": {
-            "title": "Java configuration",
+            "title": "Android",
             "properties": {
                 "java.home": {
                     "type": "string",
-                    "description": "Absolute path to your Java home directory"
-                },
-                "java.classPath": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Relative paths from workspace root to .jar files, .zip files, or folders that should be included in the Java class path"
-                },
-                "java.externalDependencies": {
-                    "type": "array",
-                    "items": {
-                        "type": "string",
-                        "pattern": "^[^:]+:[^:]+:[^:]+(:[^:]+:[^:]+)?$"
-                    },
-                    "description": "External dependencies of the form groupId:artifactId:version or groupId:artifactId:packaging:version:scope"
-                },
-                "java.testMethod": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Command to run one test method, for example [\"mvn\", \"test\", \"-Dtest=${class}#${method}\""
-                },
-                "java.debugTestMethod": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Command to debug one test method, for example [\"mvn\", \"test\", \"-Dmaven.surefire.debug\", \"-Dtest=${class}#${method}\". The test should start paused, listening for the debugger on port 5005."
-                },
-                "java.testClass": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Command to run all tests in a class, for example [\"mvn\", \"test\", \"-Dtest=${class}\""
-                },
-                "java.addExports": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "List of modules to allow access to, for example [\"jdk.compiler/com.sun.tools.javac.api\"]"
+                    "description": "Absolute path to your Java directory"
                 },
                 "java.trace.server": {
                     "scope": "window",
@@ -112,64 +81,13 @@
                     ],
                     "default": "off",
                     "description": "Traces the communication between VSCode and the language server."
+                },
+                "android.sdkLocation": {
+                    "description": "Absolute path to the directory where android.jar is located. This setting traverse directory recursively.",
+                    "type": "string"
                 }
             }
-        },
-        "configurationDefaults": {
-            "[java]": {
-                "editor.formatOnSave": true
-            }
-        },
-        "breakpoints": [
-            {
-                "language": "java"
-            }
-        ],
-        "debuggers": [
-            {
-                "type": "java",
-                "label": "Java",
-                "program": "./dist/debug_adapter_mac.sh",
-                "languages": [
-                    "java"
-                ],
-                "configurationAttributes": {
-                    "attach": {
-                        "required": [
-                            "port",
-                            "sourceRoots"
-                        ],
-                        "properties": {
-                            "port": {
-                                "type": "integer",
-                                "description": "The same port you used in -Xrunjdwp:transport=dt_socket,address=5005,server=y,suspend=y",
-                                "default": "5005"
-                            },
-                            "sourceRoots": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                },
-                                "description": "Directories that are the root of a tree of source files. For example, if there is a class `com.foo.MyClass` in `src/java/com/foo/MyClass`, then `src/java` is a source root."
-                            }
-                        }
-                    }
-                },
-                "configurationSnippets": [
-                    {
-                        "label": "Java Debug: Attach",
-                        "description": "Debug a running java program using JDWP.",
-                        "body": {
-                            "type": "java",
-                            "request": "attach",
-                            "name": "Java",
-                            "port": 5005,
-                            "sourceRoots": []
-                        }
-                    }
-                ]
-            }
-        ]
+        }
     },
     "scripts": {
         "vscode:prepublish": "npm run compile",
@@ -180,16 +98,29 @@
         "test": "npm run compile && node ./node_modules/vscode/bin/test"
     },
     "dependencies": {
+        "@types/glob": "^7.1.4",
         "adm-zip": "^0.4.13",
+        "array-flatten": "^3.0.0",
+        "debounce": "^1.2.1",
+        "glob": "^7.1.7",
         "jsonc-parser": "^2.1.1",
+        "promise.allsettled": "^1.0.4",
+        "reflect-metadata": "^0.1.13",
+        "require-dir": "^1.2.0",
+        "source-map-support": "^0.5.19",
+        "tsyringe": "^4.6.0",
         "vscode-debugadapter": "^1.35.0",
         "vscode-languageclient": "^5.3.0-next.4"
     },
     "devDependencies": {
         "@types/adm-zip": "^0.4.32",
+        "@types/debounce": "^1.2.0",
         "@types/mocha": "^2.2.42",
         "@types/node": "^10.14.6",
-        "@types/vscode": "^1.37.0",
+        "@types/promise.allsettled": "^1.0.3",
+        "@types/require-dir": "^1.0.2",
+        "@types/source-map-support": "^0.5.4",
+        "@types/vscode": "^1.40.0",
         "typescript": "^3.5.3",
         "vsce": "^1.66.0",
         "vscode-debugadapter-testsupport": "^1.35.0",
