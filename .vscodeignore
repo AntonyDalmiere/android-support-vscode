@@ -18,4 +18,3 @@ tsd.json
 *.xml
 configure
 .gitignore
-**/*.map
