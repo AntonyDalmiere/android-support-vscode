@@ -9,7 +9,7 @@ JAVA_HOME="./jdks/windows/jdk-13"
 
 # Build in dist/windows
 rm -rf dist/windows
-$REAL_JAVA_HOME/bin/jlink \
+$JAVA_HOME/bin/jlink.exe \
   --module-path $JAVA_HOME/jmods \
   --add-modules java.base,java.compiler,java.logging,java.sql,java.xml,jdk.compiler,jdk.jdi,jdk.unsupported,jdk.zipfs \
   --output dist/windows \
