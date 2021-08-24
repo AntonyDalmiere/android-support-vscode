@@ -1,11 +1,13 @@
 import { spawn } from "child_process";
-import { instanceCachingFactory, registry } from "tsyringe";
-import { CustomExecution, Pseudoterminal, Uri, window, workspace } from "vscode";
+import { dirname } from "path";
+import { container, instanceCachingFactory, registry } from "tsyringe";
+import { CustomExecution, EventEmitter, Pseudoterminal, tasks, Uri, window, workspace } from "vscode";
 import { GradleService } from "../GradleService";
 import { BaseTask } from "./BaseTask";
-import { CustomTerminal } from "./CustomTerminal";
+import { FailingCustomTerminal } from "./FailingCustomTerminal";
+import { GenerateReleaseApkTask } from "./generateReleaseApk";
 import glob = require("glob");
-import { statSync } from "fs";
+import * as cli_color from "cli-color";
 
 export { GenerateReleaseSignedApkTask };
 
@@ -36,18 +38,97 @@ class GenerateReleaseSignedApkTask extends BaseTask {
           openLabel: "Select Keystore file.",
           title: "Chose a keystore files"
         });
+
         if (keystoreFileArray == undefined) {
-          return new Promise((_, rej) => { rej() });
+          return new FailingCustomTerminal("Task aborted.");
         }
+        let keyalias = await window.showInputBox({
+          prompt: "Set as keyalias",
+          title: "The name of the alias that represents the signer's private key and certificate data within the KeyStore. If the KeyStore associated with the signer contains multiple keys, you must specify this option.",
+          placeHolder: "Keyalias or leave blank if not needed."
+        });
+        if (keyalias === undefined) {
+          return new FailingCustomTerminal("Task aborted.");
+        }
+        let kspass = await window.showInputBox({
+          prompt: "Set as keystore password.",
+          title: "The password for the KeyStore that contains the signer's private key and certificate. You must provide a password to open a KeyStore.",
+          placeHolder: "Kestore password or leave blank if not needed.",
+          password: true
+        });
+        if (kspass === undefined) {
+          return new FailingCustomTerminal("Task aborted.");
+        }
+        let keypass = await window.showInputBox({
+          prompt: "Set as signer's private key password.",
+          title: "The password for the signer's private key, which is needed if the private key is password-protected.",
+          placeHolder: "Password or leave blank if not needed.",
+          password: true
+        });
+        if (keypass === undefined) {
+          return new FailingCustomTerminal("Task aborted");
+        };
         let keyStoreFile = keystoreFileArray[0].fsPath;
-        return new CustomTerminal(spawn("echo", ["a"]));
+        let generateReleaseApk = await container.resolve<Promise<GenerateReleaseApkTask>>("GenerateReleaseApkTask");
+        let [_, generateReleaseApkExitCode] = await Promise.all([tasks.executeTask(generateReleaseApk), generateReleaseApk.waitForEnd()]);
+        if (generateReleaseApkExitCode != 0) {
+          return new FailingCustomTerminal("Can't generate APK.");
+        }
+        let outputZipalignedApk = Uri.joinPath(Uri.parse(dirname((await this.getOutputApk()).fsPath)), "signedAPK.apk");
+        let commandLineZipalign : CommandInfo = this.buildZipalignCommandline({
+          execPath: await this.getZipalignPath(),
+          inputPath: (await this.getOutputApk()).fsPath,
+          outputPath: outputZipalignedApk.fsPath
+        });
+
+        let commandLineApkSigner : CommandInfo = this.buildApkSignerCommandline({
+          execPath: await this.getApksignerPath(),
+          keyStoreFile: keyStoreFile,
+          keyalias: keyalias,
+          keypass: keypass,
+          kspass: kspass,
+          outputPath: outputZipalignedApk.fsPath
+        });
+        return new DoubleCommandCustomTerminal(
+          commandLineZipalign ,
+          commandLineApkSigner
+        )
       }
     );
   }
 
-    
 
-  private async getApksignerPath() : Promise<string> {
+  private buildZipalignCommandline(inputParameter: ZipalignCommandlineType) : CommandInfo {
+    return {
+      execPath : inputParameter.execPath,
+      args : ["-v", "4", inputParameter.inputPath, inputParameter.outputPath]
+    }
+  }
+
+  private buildApkSignerCommandline(inputParameter: ApksignerCommandlineType) : CommandInfo{
+    let keyaliasPart = "";
+    if (inputParameter.keyalias !== "") {
+      keyaliasPart = `--ks-key-alias ${inputParameter.keyalias}`;
+    }
+    let kspassPart = "";
+    if (inputParameter.kspass !== "") {
+      kspassPart = `--ks-pass pass:${inputParameter.kspass}`;
+    }
+    let keypassPart = "";
+    if (inputParameter.keypass !== "") {
+      keypassPart = `--key-pass pass:${inputParameter.keypass}`;
+    }
+    let kspartfile = `--ks ${inputParameter.keyStoreFile}`;
+    let execPath: string = `"${inputParameter.execPath}"`;
+    return {
+      execPath : execPath,
+      args : ["sign",kspartfile,keypassPart, kspassPart, keyaliasPart, inputParameter.outputPath ]};
+  }
+
+
+
+
+  private async getApksignerPath(): Promise<string> {
     return new Promise((res, rej) => {
       let androidSdkPath: string = workspace.getConfiguration("android").get("sdkLocation");
       if (androidSdkPath == undefined || androidSdkPath.length == 0) {
@@ -72,7 +153,7 @@ class GenerateReleaseSignedApkTask extends BaseTask {
     });
   }
 
-  private async getZipalignPath() : Promise<string> {
+  private async getZipalignPath(): Promise<string> {
     return new Promise((res, rej) => {
       let androidSdkPath: string = workspace.getConfiguration("android").get("sdkLocation");
       if (androidSdkPath == undefined || androidSdkPath.length == 0) {
@@ -96,18 +177,74 @@ class GenerateReleaseSignedApkTask extends BaseTask {
       });
     });
   }
+}
 
-  private async getOutputApk() : Promise<string> {
-    function compare(a : Uri,b : Uri){
-      let ad = statSync(a.fsPath).mtime;
-      let bd = statSync(b.fsPath).mtime;
-      return ad.getTime() - bd.getTime();
-    }
-    let apks : Uri[] = await workspace.findFiles("**/build/outputs/apk/*.apk",'/node_modules/',5);
-    if(apks.length == 0){
-      throw new Error("Can't find output apk.");
-    }
-    apks.sort(compare);
-    return apks[0].fsPath;
+type ApksignerCommandlineType = BaseCommandlineType & {
+  keyStoreFile: string;
+  keypass: string;
+  keyalias: string;
+  kspass: string;
+};
+
+type ZipalignCommandlineType = BaseCommandlineType & {
+  inputPath: string
+};
+
+type BaseCommandlineType = {
+  execPath: string;
+  outputPath: string;
+}
+
+type CommandInfo = {
+  execPath: string,
+  args: string[]
+}
+
+
+class DoubleCommandCustomTerminal implements Pseudoterminal {
+  private writeEmitter = new EventEmitter<string>();
+  private closeEmitter = new EventEmitter<number>();
+  constructor(private command1: CommandInfo, private command2: CommandInfo) {
+   
   }
+
+  public open() {
+    let log = (data : string) => {
+      this.writeEmitter.fire(data.toString() + "\r\n");
+    }
+    log(cli_color.blue("Executing " + this.command1.execPath ));
+    let exec_1 = spawn(this.command1.execPath,this.command1.args,{
+      shell : true
+    });
+    exec_1.stdout.on('data', (b : Buffer) => log(b.toString()));
+    exec_1.stderr.on('data',  (b : Buffer) => log(b.toString()));
+
+    exec_1.stderr.on('close', (codeProcess1 : number) => {
+      if(codeProcess1 != 0){
+        cli_color.red("Error during  " + this.command1.execPath )
+        this.closeEmitter.fire(codeProcess1);
+        return;
+      }
+      log(cli_color.blue("Executing " + this.command2.execPath ));
+      let exec_2 = spawn(this.command2.execPath,this.command2.args,{
+        shell : true
+      });
+      exec_2.stdout.on('data',  (b : Buffer) => log(b.toString()));
+      exec_2.stderr.on('data',  (b : Buffer) => log(b.toString()));
+      exec_2.on("close",(exitcode) => {
+        if(exitcode == 0){
+          log(cli_color.green("Successful generated apk." ));
+        }else{
+          log(cli_color.red("Compilation failed." ));
+        }
+        this.closeEmitter.fire(exitcode);
+      })
+    });
+  }
+
+  public close() {
+  }
+
+  public onDidWrite = this.writeEmitter.event;
+  public onDidClose = this.closeEmitter.event;
 }
