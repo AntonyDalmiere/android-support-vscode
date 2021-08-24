@@ -30,10 +30,12 @@
         "taskDefinitions": [
             {
                 "type": "android",
-                "required": ["name"],
+                "required": [
+                    "name"
+                ],
                 "properties": {
-                    "name":{
-                        "type" : "string",
+                    "name": {
+                        "type": "string",
                         "description": "Target task name."
                     }
                 }
@@ -98,9 +100,9 @@
         "test": "npm run compile && node ./node_modules/vscode/bin/test"
     },
     "dependencies": {
-        "@types/glob": "^7.1.4",
         "adm-zip": "^0.4.13",
         "array-flatten": "^3.0.0",
+        "cli-color": "^2.0.0",
         "debounce": "^1.2.1",
         "glob": "^7.1.7",
         "jsonc-parser": "^2.1.1",
@@ -114,7 +116,9 @@
     },
     "devDependencies": {
         "@types/adm-zip": "^0.4.32",
+        "@types/cli-color": "^2.0.1",
         "@types/debounce": "^1.2.0",
+        "@types/glob": "^7.1.4",
         "@types/mocha": "^2.2.42",
         "@types/node": "^10.14.6",
         "@types/promise.allsettled": "^1.0.3",
