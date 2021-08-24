@@ -10,14 +10,17 @@ class CustomTerminal implements Pseudoterminal{
   
     constructor(process : ChildProcess){
       this.process = process;
-    }
-    public open(){
       this.process.stdout.on("data",(b : Buffer) => {this.writeEmitter.fire(b.toString())});
+    }
+
+    public open(){
       this.process.on("close",(code) => {this.closeEmitter.fire(code)});
     }
+
     public close(){
       this.process.kill();
     }
+    
     public onDidWrite = this.writeEmitter.event;
     public onDidClose = this.closeEmitter.event;
   
