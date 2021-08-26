@@ -101,7 +101,7 @@ class GenerateReleaseSignedApkTask extends BaseTask {
   private buildZipalignCommandline(inputParameter: ZipalignCommandlineType) : CommandInfo {
     return {
       execPath : inputParameter.execPath,
-      args : ["-v", "4", inputParameter.inputPath, inputParameter.outputPath]
+      args : ["-f","-v", "4", inputParameter.inputPath, inputParameter.outputPath]
     }
   }
 
