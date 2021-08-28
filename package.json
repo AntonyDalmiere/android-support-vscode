@@ -108,6 +108,7 @@
         "jsonc-parser": "^2.1.1",
         "promise.allsettled": "^1.0.4",
         "reflect-metadata": "^0.1.13",
+        "replaceall": "^0.1.6",
         "require-dir": "^1.2.0",
         "source-map-support": "^0.5.19",
         "tsyringe": "^4.6.0",

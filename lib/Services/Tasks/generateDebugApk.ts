@@ -1,12 +1,12 @@
-import { instanceCachingFactory, registry } from "tsyringe";
-import { ShellExecution } from "vscode";
+import { registry } from "tsyringe";
 import { GradleService } from "../GradleService";
 import { BaseTask } from "./BaseTask";
+import { SimpleExecution } from "./SimpleExecution";
 
 export { GenerateDebugApkTask };
 
 @registry([
-    {token:"BaseTask",useFactory: instanceCachingFactory(async(c) =>{
+    {token:"BaseTask",useFactory: (async(c) =>{
         let r = new GenerateDebugApkTask();
         await r.init(c.resolve(GradleService));
         return r;
@@ -18,8 +18,8 @@ class GenerateDebugApkTask extends BaseTask{
     }
 
     async init(gradleService : GradleService){
+        super.execution = new SimpleExecution(await gradleService.findGradlePath(),["--watch-fs", "--parallel", "--build-cache", "assembleDebug"]);
         super.init(gradleService);
-        this.execution = new ShellExecution(await gradleService.findGradlePath(),["--watch-fs", "--parallel", "--build-cache", "assembleDebug"]);
     }
 
 }

@@ -6,11 +6,12 @@ import { homedir } from "os";
 import * as Path from "path";
 import { platform } from "process";
 import { singleton } from "tsyringe";
-import { TaskProcessEndEvent, tasks, workspace } from "vscode";
+import { tasks, workspace } from "vscode";
 import { BaseService } from "./BaseService";
 import { ProgressService } from "./ProgressService";
 import { BaseTask } from "./Tasks/BaseTask";
-import { getAllTask, getAllTaskName } from "./Tasks/task";
+import { getAllTask } from "./Tasks/task";
+
 export { GradleService };
 
 @singleton()
@@ -108,19 +109,40 @@ class GradleService extends BaseService {
         }
     }
 
-    public registerBuildTask() {
+    public async registerBuildTask() {
+        let taskToBeRegistered: BaseTask[] = await getAllTask();
         tasks.registerTaskProvider("android", {
-            provideTasks :  () => { return getAllTask()},
+            provideTasks: () => { return taskToBeRegistered },
             resolveTask: () => undefined
         });
 
-        tasks.onDidEndTaskProcess( async (taskEndProcessEvent: TaskProcessEndEvent) => {
-            if ((await getAllTaskName()).includes(taskEndProcessEvent.execution.task.name)) {
-                if (taskEndProcessEvent.execution.task instanceof BaseTask){
-                    let exitCode : number = taskEndProcessEvent.exitCode;
-                    (taskEndProcessEvent.execution.task as BaseTask).onTaskFinished(exitCode);
-                }
-            }
-        });
+        // tasks.onDidEndTaskProcess(async (taskEndProcessEvent: TaskProcessEndEvent) => {
+        //     console.dir(taskEndProcessEvent.execution.task);
+        //     console.table(taskEndProcessEvent.execution.task);
+        //     console.log(JSON.stringify(taskEndProcessEvent.execution.task,null,4));
+        //     if (taskEndProcessEvent.execution.task.definition.name == undefined) {
+        //         return;
+        //     }
+
+        //     if ((await getAllTaskName()).includes(taskEndProcessEvent.execution.task.definition.name)) {
+        //         // let exitCode: number = taskEndProcessEvent.exitCode;
+        //         // console.log(taskEndProcessEvent.execution.task.definition.name);
+                
+        //         // (taskEndProcessEvent.execution.task as BaseTask).onTaskFinished(exitCode);
+        //     }
+        // });
+
+        // tasks.onDidEndTask(async (taskEndEvent: TaskEndEvent) => {
+        //     if (taskEndEvent.execution.task.definition.name == undefined) {
+        //         return;
+        //     }
+
+        //     if ((await getAllTaskName()).includes(taskEndEvent.execution.task.definition.name)) {
+        //         if (!("args" in taskEndEvent.execution.task.execution)) {
+        //             console.dir((<BaseTask>taskEndEvent.execution.task));
+        //             // (<BaseTask>taskEndEvent.execution.task).onTaskFinished(null);
+        //         }
+        //     }
+        // });
     }
 }

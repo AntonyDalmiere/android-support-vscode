@@ -1,21 +1,22 @@
 import { spawn } from "child_process";
+import * as cli_color from "cli-color";
 import { dirname } from "path";
-import { container, instanceCachingFactory, registry } from "tsyringe";
+import { container, registry } from "tsyringe";
 import { CustomExecution, EventEmitter, Pseudoterminal, tasks, Uri, window, workspace } from "vscode";
-import { GradleService } from "../GradleService";
 import { BaseTask } from "./BaseTask";
 import { FailingCustomTerminal } from "./FailingCustomTerminal";
 import { GenerateReleaseApkTask } from "./generateReleaseApk";
 import glob = require("glob");
-import * as cli_color from "cli-color";
+import events = require("events");
+const replaceall = require("replaceall");
 
 export { GenerateReleaseSignedApkTask };
 
 @registry([
   {
-    token: "BaseTask", useFactory: instanceCachingFactory(async (c) => {
+    token: "BaseTask", useFactory: (async (/*c*/) => {
       let r = new GenerateReleaseSignedApkTask();
-      await r.init(c.resolve(GradleService));
+      await r.init(/*c.resolve(GradleService)*/);
       return r;
     })
   }])
@@ -24,8 +25,7 @@ class GenerateReleaseSignedApkTask extends BaseTask {
     super('Generate a signed release apk ready to publish.');
   }
 
-  async init(gradleService: GradleService) {
-    super.init(gradleService);
+  async init() {
     this.execution = new CustomExecution(
       async (): Promise<Pseudoterminal> => {
         let keystoreFileArray = await window.showOpenDialog({
@@ -70,6 +70,7 @@ class GenerateReleaseSignedApkTask extends BaseTask {
         };
         let keyStoreFile = keystoreFileArray[0].fsPath;
         let generateReleaseApk = await container.resolve<Promise<GenerateReleaseApkTask>>("GenerateReleaseApkTask");
+        generateReleaseApk.setHideMessage();
         let [_, generateReleaseApkExitCode] = await Promise.all([tasks.executeTask(generateReleaseApk), generateReleaseApk.waitForEnd()]);
         if (generateReleaseApkExitCode != 0) {
           return new FailingCustomTerminal("Can't generate APK.");
@@ -89,12 +90,17 @@ class GenerateReleaseSignedApkTask extends BaseTask {
           kspass: kspass,
           outputPath: outputZipalignedApk.fsPath
         });
-        return new DoubleCommandCustomTerminal(
+        let doubleCommandCustomTerminal = new DoubleCommandCustomTerminal(
           commandLineZipalign ,
           commandLineApkSigner
-        )
+        );
+        doubleCommandCustomTerminal.promiseEnd.then(code => {
+          this.onTaskFinished(code)
+        });
+        return doubleCommandCustomTerminal;
       }
     );
+    
   }
 
 
@@ -177,6 +183,10 @@ class GenerateReleaseSignedApkTask extends BaseTask {
       });
     });
   }
+
+  // public onTaskFinished(_exitCode: number) {
+  //   console.log("aa");
+  // }
 }
 
 type ApksignerCommandlineType = BaseCommandlineType & {
@@ -204,6 +214,8 @@ type CommandInfo = {
 class DoubleCommandCustomTerminal implements Pseudoterminal {
   private writeEmitter = new EventEmitter<string>();
   private closeEmitter = new EventEmitter<number>();
+  private  eventEmitter = new events.EventEmitter();
+
   constructor(private command1: CommandInfo, private command2: CommandInfo) {
    
   }
@@ -216,21 +228,22 @@ class DoubleCommandCustomTerminal implements Pseudoterminal {
     let exec_1 = spawn(this.command1.execPath,this.command1.args,{
       shell : true
     });
-    exec_1.stdout.on('data', (b : Buffer) => log(b.toString()));
-    exec_1.stderr.on('data',  (b : Buffer) => log(b.toString()));
+    exec_1.stdout.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.bgWhite.black("[INFO]") + " " + replaceall("\n","\n\r\r",b.toString()) + "\n\r") });
+    exec_1.stderr.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.red("[ERROR] ") + " " + replaceall("\n","\n\r\r",b.toString()) + "\n\r")  });
 
     exec_1.stderr.on('close', (codeProcess1 : number) => {
       if(codeProcess1 != 0){
         cli_color.red("Error during  " + this.command1.execPath )
         this.closeEmitter.fire(codeProcess1);
+        this.eventEmitter.emit("close",codeProcess1);
         return;
       }
       log(cli_color.blue("Executing " + this.command2.execPath ));
       let exec_2 = spawn(this.command2.execPath,this.command2.args,{
         shell : true
       });
-      exec_2.stdout.on('data',  (b : Buffer) => log(b.toString()));
-      exec_2.stderr.on('data',  (b : Buffer) => log(b.toString()));
+      exec_2.stdout.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.bgWhite.black("[INFO]") + " " + replaceall("\n","\n\r\r",b.toString()) + "\n\r") });
+      exec_2.stderr.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.red("[ERROR] ") + replaceall("\n","\n\r\r",b.toString()) + "\n\r")  });
       exec_2.on("close",(exitcode) => {
         if(exitcode == 0){
           log(cli_color.green("Successful generated apk." ));
@@ -238,12 +251,19 @@ class DoubleCommandCustomTerminal implements Pseudoterminal {
           log(cli_color.red("Compilation failed." ));
         }
         this.closeEmitter.fire(exitcode);
+        this.eventEmitter.emit("close",exitcode);
       })
     });
   }
 
   public close() {
   }
+
+  public get promiseEnd() : Promise<number>{
+    return new Promise<number>((res) => {
+        this.eventEmitter.on("close",(code) => {res(code)})
+    })
+}
 
   public onDidWrite = this.writeEmitter.event;
   public onDidClose = this.closeEmitter.event;

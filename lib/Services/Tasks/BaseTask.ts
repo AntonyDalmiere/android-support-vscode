@@ -1,11 +1,14 @@
 import { statSync } from "fs";
-import { CustomExecution, ShellExecution, Task, Uri, window, workspace } from "vscode";
+import { CustomExecution, Task, Uri, window, workspace } from "vscode";
 import { GradleService } from "../GradleService";
+import { SimpleExecution } from "./SimpleExecution";
 
 
 export class BaseTask extends Task {
 
-    constructor(name: string, execution: CustomExecution = new ShellExecution("exit", ["2"])) {
+    public execution : SimpleExecution | CustomExecution;
+        // @ts-ignore
+    constructor(name: string, execution = new SimpleExecution("exit", ["2"]), private showMessage : boolean = true) {
         super({
             "type": "android",
             "name": name
@@ -19,16 +22,30 @@ export class BaseTask extends Task {
 
     // @ts-ignore
     async init(graldeService: GradleService) {
+        if ("promiseEnd" in this.execution)
+        {
+            this.execution.promiseEnd.then((code : number) => {this.onTaskFinished(code)});
+        }
     };
 
-    public onTaskFinished(exitCode: number) {
-        if (exitCode == 0) {
-            window.showInformationMessage("Operation success.");
-        }
-        else {
-            window.showErrorMessage("Error during task execution.");
+    public setHideMessage(){
+        this.showMessage = false;
+    }
+
+    public onTaskFinished(exitCode: number | null) {
+        if(this.showMessage){
+            if(exitCode === null){
+                window.showInformationMessage(this.name + " finished");
+            }
+            else if (exitCode == 0) {
+                window.showInformationMessage("Operation success.");
+            }
+            else {
+                window.showErrorMessage("Error during task execution.");
+            }
         }
     }
+
     protected async getOutputApk(): Promise<Uri> {
         function compare(a: Uri, b: Uri) {
             let ad = statSync(a.fsPath).mtime;
@@ -42,4 +59,6 @@ export class BaseTask extends Task {
         apks.sort(compare);
         return apks[0];
     }
+
+
 }

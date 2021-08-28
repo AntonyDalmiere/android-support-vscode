@@ -1,19 +1,19 @@
 import { EventEmitter } from "stream";
-import { instanceCachingFactory, registry } from "tsyringe";
-import { ShellExecution } from "vscode";
+import {  registry } from "tsyringe";
 import { GradleService } from "../GradleService";
 import { BaseTask } from "./BaseTask";
+import { SimpleExecution } from "./SimpleExecution";
 
 export { GenerateReleaseApkTask };
 
 @registry([
-    {token:"BaseTask",useFactory: instanceCachingFactory(async(c) =>{
+    {token:"BaseTask",useFactory: (async(c) =>{
         let r = new GenerateReleaseApkTask();
         await r.init(c.resolve(GradleService));
         return r;
     })
     },
-    {token:"GenerateReleaseApkTask",useFactory: instanceCachingFactory(async(c) =>{
+    {token:"GenerateReleaseApkTask",useFactory: (async(c) =>{
         let r = new GenerateReleaseApkTask();
         await r.init(c.resolve(GradleService));
         return r;
@@ -27,11 +27,12 @@ class GenerateReleaseApkTask extends BaseTask{
     }
 
     async init(gradleService : GradleService){
+        super.execution = new SimpleExecution(await gradleService.findGradlePath(),["--watch-fs", "--parallel", "--build-cache", "assembleRelease"]);
         super.init(gradleService);
-        this.execution = new ShellExecution(await gradleService.findGradlePath(),["--watch-fs", "--parallel", "--build-cache", "assembleRelease"]);
     }
 
     public onTaskFinished(code : number){
+        super.onTaskFinished(code);
         this.eventEmitter.emit("ended",code);
     }
 
