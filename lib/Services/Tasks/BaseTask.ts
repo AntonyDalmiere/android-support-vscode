@@ -1,5 +1,5 @@
 import { statSync } from "fs";
-import { CustomExecution, Task, Uri, window, workspace } from "vscode";
+import { CustomExecution, Task, TaskGroup, Uri, window, workspace } from "vscode";
 import { GradleService } from "../GradleService";
 import { SimpleExecution } from "./SimpleExecution";
 
@@ -18,6 +18,8 @@ export class BaseTask extends Task {
             "Gradle",
             execution,
             []);
+            this.group = TaskGroup.Build;
+
     }
 
     // @ts-ignore
