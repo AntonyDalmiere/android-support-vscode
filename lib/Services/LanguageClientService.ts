@@ -59,15 +59,15 @@ class LanguageClientService extends BaseService {
         await loadStyles();
         this.applySemanticColors();
         this.client.onReady().then(() => {this.onClientReady()});
-        this.client.onNotification(new NotificationType('java/reportProgress'), () => {
-            this.progressController.endProgress();
-        });
         return disposable;
     }
 
     private async onClientReady() : Promise<void>{
         try {
             this.logService.appendLine("Client ready");
+            this.client.onNotification(new NotificationType('java/reportProgress'), () => {
+                this.progressController.endProgress();
+            });
             this.client.onNotification(new NotificationType('java/colors'),(p : SemanticColors) => { this.cacheSemanticColors(p)});
             this.context.subscriptions.push(window.onDidChangeVisibleTextEditors(() => {this.applySemanticColors()}));
             this.context.subscriptions.push(workspace.onDidCloseTextDocument((p) => {this.forgetSemanticColors(p)}));
