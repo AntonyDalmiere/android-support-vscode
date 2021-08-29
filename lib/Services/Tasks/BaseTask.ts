@@ -1,14 +1,14 @@
 import { statSync } from "fs";
-import { CustomExecution, Task, TaskGroup, TaskRevealKind, Uri, window, workspace } from "vscode";
+// import { dirname } from "path";
+import { commands, CustomExecution, Task, TaskGroup, TaskPanelKind, TaskRevealKind, tasks, Uri, window, workspace } from "vscode";
 import { GradleService } from "../GradleService";
 import { SimpleExecution } from "./SimpleExecution";
 
 
 export class BaseTask extends Task {
-
-    public execution : SimpleExecution | CustomExecution;
-        // @ts-ignore
-    constructor(name: string, execution = new SimpleExecution("exit", ["2"]), private showMessage : boolean = true) {
+    public execution: SimpleExecution | CustomExecution;
+    // @ts-ignore
+    constructor(name: string, execution = new SimpleExecution("exit", ["2"]), protected showMessage: boolean = true) {
         super({
             "type": "android",
             "name": name
@@ -18,37 +18,62 @@ export class BaseTask extends Task {
             "Gradle",
             execution,
             []);
-            this.group = TaskGroup.Build;
-            this.presentationOptions = {
-                clear : true,
-                focus : false,
-                showReuseMessage : false,
-                reveal : TaskRevealKind.Silent
-            }
+        this.group = TaskGroup.Build;
+        this.presentationOptions = {
+            clear: true,
+            focus: false,
+            showReuseMessage: false,
+            reveal: TaskRevealKind.Silent,
+            panel: TaskPanelKind.Dedicated
+        }
+        this.runOptions = {
+            reevaluateOnRerun: true
+        }
     }
 
     // @ts-ignore
     async init(graldeService: GradleService) {
-        if ("promiseEnd" in this.execution)
-        {
-            this.execution.promiseEnd.then((code : number) => {this.onTaskFinished(code)});
+        if ("on" in this.execution) {
+            this.execution.on("end", (code) => { this.onTaskFinished(code) })
         }
     };
 
-    public setHideMessage(){
+    public setHideMessage() {
         this.showMessage = false;
     }
 
     public onTaskFinished(exitCode: number | null) {
-        if(this.showMessage){
-            if(exitCode === null){
-                window.showInformationMessage(this.name + " finished");
+        if (this.showMessage) {
+            if (exitCode === null) {
+                window.showInformationMessage(this.name + " finished.");
             }
             else if (exitCode == 0) {
-                window.showInformationMessage("Operation success.");
+                window.showInformationMessage("Apk generated", "Show").then(
+                    async (choice) => {
+                        let outApk: Uri = (await this.getOutputApk());
+                        switch (choice) {
+                            case "Show":
+                                // env.openExternal(Uri.file(outApk));
+                                let sucessShow = await commands.executeCommand("revealFileInOS", outApk);
+                                if (sucessShow === undefined) {
+                                    console.log(await commands.executeCommand("remote-wsl.revealInExplorer", outApk));
+                                }
+                                break;
+                            default:
+                                break;
+
+                        }
+                    }
+                )
             }
             else {
-                window.showErrorMessage("Error during task execution.");
+                window.showErrorMessage("Error during task execution.", "Retry").then(
+                    (choice) => {
+                        if (choice === "Retry") {
+                            tasks.executeTask(this);
+                        }
+                    }
+                );
             }
         }
     }
@@ -61,7 +86,7 @@ export class BaseTask extends Task {
         }
         let apks: Uri[] = await workspace.findFiles("**/build/outputs/apk/**/*.apk", '/node_modules/', 6);
         if (apks.length == 0) {
-            throw new Error("Can't find output apk.");
+            return null;
         }
         apks.sort(compare);
         return apks[0];
