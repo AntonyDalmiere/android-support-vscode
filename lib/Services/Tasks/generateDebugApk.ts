@@ -11,7 +11,15 @@ export { GenerateDebugApkTask };
         await r.init(c.resolve(GradleService));
         return r;
     })
-    }])
+    },
+    {
+        token:"GenerateDebugApkTask",useFactory: (async(c) =>{
+        let r = new GenerateDebugApkTask();
+        await r.init(c.resolve(GradleService));
+        return r;
+    }) 
+    }
+])
 class GenerateDebugApkTask extends BaseTask{
     constructor(){
         super('Generate debug apk.');

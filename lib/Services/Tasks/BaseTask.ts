@@ -1,6 +1,6 @@
 import { statSync } from "fs";
 // import { dirname } from "path";
-import { commands, CustomExecution, Task, TaskGroup, TaskPanelKind, TaskRevealKind, tasks, Uri, window, workspace } from "vscode";
+import { commands, CustomExecution, env, Task, TaskGroup, TaskPanelKind, TaskRevealKind, tasks, Uri, window, workspace } from "vscode";
 import { GradleService } from "../GradleService";
 import { SimpleExecution } from "./SimpleExecution";
 
@@ -53,10 +53,11 @@ export class BaseTask extends Task {
                         let outApk: Uri = (await this.getOutputApk());
                         switch (choice) {
                             case "Show":
-                                // env.openExternal(Uri.file(outApk));
-                                let sucessShow = await commands.executeCommand("revealFileInOS", outApk);
-                                if (sucessShow === undefined) {
+                                if(env.remoteName == "wsl"){
                                     console.log(await commands.executeCommand("remote-wsl.revealInExplorer", outApk));
+                                }
+                                else{
+                                    await commands.executeCommand("revealFileInOS", outApk);
                                 }
                                 break;
                             default:

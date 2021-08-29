@@ -19,7 +19,14 @@ export { GenerateReleaseSignedApkTask };
       await r.init(/*c.resolve(GradleService)*/);
       return r;
     })
-  }])
+  },
+  {token: "GenerateReleaseSignedApkTask", useFactory: (async (/*c*/) => {
+    let r = new GenerateReleaseSignedApkTask();
+    await r.init(/*c.resolve(GradleService)*/);
+    return r;
+  })
+}
+])
 class GenerateReleaseSignedApkTask extends BaseTask {
   constructor() {
     super('Generate a signed release apk ready to publish.');

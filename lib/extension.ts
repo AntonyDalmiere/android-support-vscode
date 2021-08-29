@@ -3,19 +3,20 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { ExtensionContext } from 'vscode';
+import {  commands, ExtensionContext, tasks } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/GradleService";
 import { LanguageClientService } from "./Services/LanguageClientService";
 import { LogService } from "./Services/LogService";
 import { ProgressService } from "./Services/ProgressService";
 
-
+const COMMAND_ID_PREFIX = "android";
 
 
 
 /** Called when extension is activated */
 export async function activate(context: ExtensionContext) {
+    
     container.register("context", {useValue: context});
     container.register<LogService>(LogService, {useClass: LogService}, { lifecycle: Lifecycle.Singleton });
     container.register<ProgressService>(ProgressService, {useClass: ProgressService}, { lifecycle: Lifecycle.Singleton });
@@ -34,7 +35,11 @@ export async function activate(context: ExtensionContext) {
     logService.appendLine('Activated Android client.');
     // Options to control the language client
     context.subscriptions.push(disposable);
-  
+
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".builddebugapk", async () => {tasks.executeTask(await container.resolve("GenerateDebugApkTask"))}));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildreleaseapk", async () => {tasks.executeTask(await container.resolve("GenerateReleaseApkTask"))}));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildsignedreleaseapk", async () => {tasks.executeTask(await container.resolve("GenerateReleaseSignedApkTask"))}));
+
 
 }
 

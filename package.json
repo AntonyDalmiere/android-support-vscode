@@ -89,7 +89,21 @@
                     "type": "string"
                 }
             }
-        }
+        },
+        "commands":[
+            {
+                "command": "android.builddebugapk",
+                "title": "Build debug apk."
+            },
+            {
+                "command": "android.buildreleaseapk",
+                "title": "Build release apk."
+            },
+            {
+                "command": "android.buildsignedreleaseapk",
+                "title": "Build signed release apk."
+            }
+        ]
     },
     "scripts": {
         "vscode:prepublish": "npm run compile",
