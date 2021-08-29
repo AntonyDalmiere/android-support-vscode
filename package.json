@@ -93,18 +93,49 @@
         "commands":[
             {
                 "command": "android.builddebugapk",
-                "title": "Build debug apk."
+                "title": "Build debug apk.",
+                "enablement": "android.enabled"
             },
             {
                 "command": "android.buildreleaseapk",
-                "title": "Build release apk."
+                "title": "Build release apk.",
+                "enablement": "android.enabled"
             },
             {
                 "command": "android.buildsignedreleaseapk",
-                "title": "Build signed release apk."
+                "title": "Build signed release apk.",
+                "enablement": "android.enabled"
             }
-        ]
-    },
+        ],
+        "submenus": [
+            {
+              "id": "android",
+              "label": "Android"
+            }
+          ],
+          "menus": {
+            "explorer/context": [
+              {
+                "submenu": "android",
+                "when": "android.enabled"
+              }
+            ],
+            "android" : [
+                {
+                    "command": "android.builddebugapk"
+                },
+                {
+                    "command": "android.buildreleaseapk"
+                },
+                {
+                    "command": "android.buildsignedreleaseapk"
+                }
+            ]
+          
+        
+        }
+        }
+    ,
     "scripts": {
         "vscode:prepublish": "npm run compile",
         "vscode:build": "vsce package -o build.vsix",

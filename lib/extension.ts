@@ -24,7 +24,7 @@ export async function activate(context: ExtensionContext) {
     container.register<GradleService>(GradleService, {useClass: GradleService}, { lifecycle: Lifecycle.Singleton });
     container.register<LanguageClientService>(LanguageClientService, {useClass: LanguageClientService}, { lifecycle: Lifecycle.Singleton });
 
-
+    commands.executeCommand('setContext', 'android.enabled', true);
 
     let logService : LogService = container.resolve(LogService);    
     
