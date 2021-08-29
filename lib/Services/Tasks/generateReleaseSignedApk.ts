@@ -94,8 +94,8 @@ class GenerateReleaseSignedApkTask extends BaseTask {
           commandLineZipalign ,
           commandLineApkSigner
         );
-        doubleCommandCustomTerminal.promiseEnd.then(code => {
-          this.onTaskFinished(code)
+        doubleCommandCustomTerminal.on("end",(code) => {
+          this.onTaskFinished(code);
         });
         return doubleCommandCustomTerminal;
       }
@@ -183,10 +183,6 @@ class GenerateReleaseSignedApkTask extends BaseTask {
       });
     });
   }
-
-  // public onTaskFinished(_exitCode: number) {
-  //   console.log("aa");
-  // }
 }
 
 type ApksignerCommandlineType = BaseCommandlineType & {
@@ -259,11 +255,12 @@ class DoubleCommandCustomTerminal implements Pseudoterminal {
   public close() {
   }
 
-  public get promiseEnd() : Promise<number>{
-    return new Promise<number>((res) => {
-        this.eventEmitter.on("close",(code) => {res(code)})
-    })
-}
+  public on(_evtName : string,callback: (n: number) => void) {
+    this.eventEmitter.on("close", (code) => {
+        callback(code)
+    }
+    )
+  }
 
   public onDidWrite = this.writeEmitter.event;
   public onDidClose = this.closeEmitter.event;
