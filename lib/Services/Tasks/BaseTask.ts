@@ -33,13 +33,27 @@ export class BaseTask extends Task {
 
     // @ts-ignore
     async init(graldeService: GradleService) {
+        //Instance of SimpleExecution
         if ("on" in this.execution) {
-            this.execution.on("end", (code) => { this.onTaskFinished(code) })
+            this.execution.on("end", (code) => { this.onTaskFinished(code) });
+            this.execution.beforeRun = this.onPreTask;
         }
     };
 
     public setHideMessage() {
         this.showMessage = false;
+    }
+
+    public disablePreTask(){
+        if("on" in this.execution){
+            this.execution.beforeRun = null;
+        }
+    }
+    protected onPreTask () : Promise<void>{
+        return new Promise<void>( (res)=>{
+            console.log(this.name + " " + new Date().toLocaleTimeString() );
+            res();
+        }   );
     }
 
     public onTaskFinished(exitCode: number | null) {
@@ -54,7 +68,7 @@ export class BaseTask extends Task {
                         switch (choice) {
                             case "Show":
                                 if(env.remoteName == "wsl"){
-                                    console.log(await commands.executeCommand("remote-wsl.revealInExplorer", outApk));
+                                    await commands.executeCommand("remote-wsl.revealInExplorer", outApk);
                                 }
                                 else{
                                     await commands.executeCommand("revealFileInOS", outApk);
@@ -90,6 +104,7 @@ export class BaseTask extends Task {
             return null;
         }
         apks.sort(compare);
+        apks.forEach((uri) => {console.log(uri.toString() + " " + statSync(uri.fsPath).mtime.toLocaleDateString() + " " + statSync(uri.fsPath).mtime.toLocaleTimeString())});
         return apks[0];
     }
 

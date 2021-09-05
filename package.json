@@ -90,7 +90,7 @@
                 }
             }
         },
-        "commands":[
+        "commands": [
             {
                 "command": "android.builddebugapk",
                 "title": "Build debug apk.",
@@ -109,18 +109,18 @@
         ],
         "submenus": [
             {
-              "id": "android",
-              "label": "Android"
+                "id": "android",
+                "label": "Android"
             }
-          ],
-          "menus": {
+        ],
+        "menus": {
             "explorer/context": [
-              {
-                "submenu": "android",
-                "when": "android.enabled"
-              }
+                {
+                    "submenu": "android",
+                    "when": "android.enabled"
+                }
             ],
-            "android" : [
+            "android": [
                 {
                     "command": "android.builddebugapk"
                 },
@@ -131,11 +131,8 @@
                     "command": "android.buildsignedreleaseapk"
                 }
             ]
-          
-        
         }
-        }
-    ,
+    },
     "scripts": {
         "vscode:prepublish": "npm run compile",
         "vscode:build": "vsce package -o build.vsix",

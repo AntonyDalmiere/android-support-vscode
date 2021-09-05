@@ -78,6 +78,8 @@ class GenerateReleaseSignedApkTask extends BaseTask {
         let keyStoreFile = keystoreFileArray[0].fsPath;
         let generateReleaseApk = await container.resolve<Promise<GenerateReleaseApkTask>>("GenerateReleaseApkTask");
         generateReleaseApk.setHideMessage();
+        generateReleaseApk.disablePreTask();
+        this.onPreTask();
         let [_, generateReleaseApkExitCode] = await Promise.all([tasks.executeTask(generateReleaseApk), generateReleaseApk.waitForEnd()]);
         if (generateReleaseApkExitCode != 0) {
           return new FailingCustomTerminal("Can't generate APK.");
