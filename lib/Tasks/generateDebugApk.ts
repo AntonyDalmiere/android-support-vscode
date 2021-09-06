@@ -36,7 +36,7 @@ class GenerateDebugApkTask extends BaseTask{
     }
 
     async init(gradleService : GradleService){
-        super.execution = new SimpleExecution(await gradleService.findGradlePath(),["--watch-fs", "--parallel", "--build-cache", "assembleDebug"]);
+        super.execution = new SimpleExecution(await gradleService.getExecutablePath(),["--watch-fs", "--parallel", "--build-cache", "assembleDebug"]);
         super.init(gradleService);
     }
 

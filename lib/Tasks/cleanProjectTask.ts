@@ -28,7 +28,7 @@ class CleanProjectTask extends BaseTask{
 
 
     async init(gradleService : GradleService){
-        super.execution = new SimpleExecution(await gradleService.findGradlePath(),["clean"]);
+        super.execution = new SimpleExecution(await gradleService.getExecutablePath(),["clean"]);
         super.init(gradleService);
     }
 

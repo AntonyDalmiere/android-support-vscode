@@ -6,17 +6,35 @@ import { homedir } from "os";
 import * as Path from "path";
 import { platform } from "process";
 import { singleton } from "tsyringe";
-import { tasks, workspace } from "vscode";
-import { BaseService } from "./BaseService";
+import { workspace } from "vscode";
 import { RjarError } from "../Error/RjarError";
+import { IToolService } from "./IToolService";
 import { ProgressService } from "./ProgressService";
-import { BaseTask } from "../Tasks/BaseTask";
-import { getAllTask } from "../Tasks/task";
 
 export { GradleService };
 
 @singleton()
-class GradleService extends BaseService {
+class GradleService extends IToolService  {
+    public toolName: string = "gradle";
+
+    public async getExecutablePath(): Promise<string> {
+        let gradleString: string;
+        switch (platform) {
+            case 'win32':
+                gradleString = "gradlew.bat";
+                break;
+            default:
+                gradleString = "gradlew";
+                break;
+        }
+        try {
+            return (await workspace.findFiles(gradleString)).map(u => u.fsPath)[0];
+        }
+        catch (e) {
+            throw new Error("Can't find gradle wrapper in workspace root.");
+        }
+    }
+    
     /**
      * Get the list of all jars needed for the compilation.
      * @returns List of classpath of all jar needed to compilation.
