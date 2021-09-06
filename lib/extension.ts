@@ -10,6 +10,7 @@ import { LanguageClientService } from "./Services/LanguageClientService";
 import { LogService } from "./Services/LogService";
 import { ProgressService } from "./Services/ProgressService";
 import { registerBuildTask } from "./Tasks/task";
+import { ApksignerService } from "./Services/Tools/ApksignerService";
 
 const COMMAND_ID_PREFIX = "android";
 
@@ -23,6 +24,7 @@ export async function activate(context: ExtensionContext) {
     container.register<ProgressService>(ProgressService, {useClass: ProgressService}, { lifecycle: Lifecycle.Singleton });
     container.register<FileListenerService>(FileListenerService, {useClass: FileListenerService}, { lifecycle: Lifecycle.Singleton });
     container.register<GradleService>(GradleService, {useClass: GradleService}, { lifecycle: Lifecycle.Singleton });
+    container.register<ApksignerService>(ApksignerService, {useClass: ApksignerService}, { lifecycle: Lifecycle.Singleton });
     container.register<LanguageClientService>(LanguageClientService, {useClass: LanguageClientService}, { lifecycle: Lifecycle.Singleton });
 
     commands.executeCommand('setContext', 'android.enabled', true);
