@@ -40,10 +40,6 @@ export class BaseTask extends Task {
         }
     };
 
-    public setHideMessage() {
-        this.showMessage = false;
-    }
-
     public disablePreTask(){
         if("on" in this.execution){
             this.execution.beforeRun = null;
