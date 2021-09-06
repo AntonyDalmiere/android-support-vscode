@@ -1,4 +1,6 @@
+import { unlinkSync } from "fs";
 import { registry } from "tsyringe";
+import { Uri, workspace } from "vscode";
 import { GradleService } from "../GradleService";
 import { BaseTask } from "./BaseTask";
 import { SimpleExecution } from "./SimpleExecution";
@@ -23,6 +25,14 @@ export { GenerateDebugApkTask };
 class GenerateDebugApkTask extends BaseTask{
     constructor(){
         super('Generate debug apk.');
+    }
+
+    protected onPreTask() : Promise<void>{
+        return Promise.resolve(workspace.findFiles("**/build/outputs/**/*.apk")).then(
+            (uris : Uri[]) => {
+                uris.forEach((uri : Uri) => {unlinkSync(uri.fsPath)});
+            }
+        ).then(super.onPreTask)
     }
 
     async init(gradleService : GradleService){

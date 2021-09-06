@@ -1,5 +1,7 @@
+import { unlinkSync } from "fs";
 import { EventEmitter } from "stream";
-import {  registry } from "tsyringe";
+import { registry } from "tsyringe";
+import { Uri, workspace } from "vscode";
 import { GradleService } from "../GradleService";
 import { BaseTask } from "./BaseTask";
 import { SimpleExecution } from "./SimpleExecution";
@@ -43,5 +45,12 @@ class GenerateReleaseApkTask extends BaseTask{
             })
         });
     }
-
+    
+    protected onPreTask() : Promise<void>{
+        return Promise.resolve(workspace.findFiles("**/build/outputs/**/*.apk")).then(
+            (uris : Uri[]) => {
+                uris.forEach((uri : Uri) => {unlinkSync(uri.fsPath)});
+            }
+        ).then(super.onPreTask)
+    }
 }

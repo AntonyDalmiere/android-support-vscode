@@ -8,6 +8,7 @@ import { FailingCustomTerminal } from "./FailingCustomTerminal";
 import { GenerateReleaseApkTask } from "./generateReleaseApk";
 import glob = require("glob");
 import events = require("events");
+import { unlinkSync } from "fs";
 const replaceall = require("replaceall");
 
 export { GenerateReleaseSignedApkTask };
@@ -79,7 +80,7 @@ class GenerateReleaseSignedApkTask extends BaseTask {
         let generateReleaseApk = await container.resolve<Promise<GenerateReleaseApkTask>>("GenerateReleaseApkTask");
         generateReleaseApk.setHideMessage();
         generateReleaseApk.disablePreTask();
-        this.onPreTask();
+        await this.onPreTask();
         let [_, generateReleaseApkExitCode] = await Promise.all([tasks.executeTask(generateReleaseApk), generateReleaseApk.waitForEnd()]);
         if (generateReleaseApkExitCode != 0) {
           return new FailingCustomTerminal("Can't generate APK.");
@@ -141,7 +142,13 @@ class GenerateReleaseSignedApkTask extends BaseTask {
   }
 
 
-
+  protected onPreTask() : Promise<void>{
+    return Promise.resolve(workspace.findFiles("**/build/outputs/**/*.apk")).then(
+        (uris : Uri[]) => {
+            uris.forEach((uri : Uri) => {unlinkSync(uri.fsPath)});
+        }
+    ).then(super.onPreTask)
+}
 
   private async getApksignerPath(): Promise<string> {
     return new Promise((res, rej) => {
