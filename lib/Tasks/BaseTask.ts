@@ -1,7 +1,7 @@
 import { statSync } from "fs";
 // import { dirname } from "path";
 import { commands, CustomExecution, env, Task, TaskGroup, TaskPanelKind, TaskRevealKind, tasks, Uri, window, workspace } from "vscode";
-import { GradleService } from "../GradleService";
+import { GradleService } from "../Services/GradleService";
 import { SimpleExecution } from "./SimpleExecution";
 
 

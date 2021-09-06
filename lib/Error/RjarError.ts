@@ -1,6 +1,6 @@
 import { container } from "tsyringe";
 import { tasks } from "vscode";
-import { GenerateDebugApkTask } from "../Services/Tasks/generateDebugApk";
+import { GenerateDebugApkTask } from "../Tasks/generateDebugApk";
 import { ClickableOption, GradleError } from "./GradleError";
 
 export {RjarError};

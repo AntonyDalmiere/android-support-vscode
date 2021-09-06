@@ -1,6 +1,6 @@
 import { registry } from "tsyringe";
 import { window } from "vscode";
-import { GradleService } from "../GradleService";
+import { GradleService } from "../Services/GradleService";
 import { BaseTask } from "./BaseTask";
 import { SimpleExecution } from "./SimpleExecution";
 

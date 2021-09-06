@@ -1,7 +1,7 @@
 import { unlinkSync } from "fs";
 import { registry } from "tsyringe";
 import { Uri, workspace } from "vscode";
-import { GradleService } from "../GradleService";
+import { GradleService } from "../Services/GradleService";
 import { BaseTask } from "./BaseTask";
 import { SimpleExecution } from "./SimpleExecution";
 
