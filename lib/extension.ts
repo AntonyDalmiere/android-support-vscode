@@ -9,6 +9,7 @@ import { GradleService } from "./Services/GradleService";
 import { LanguageClientService } from "./Services/LanguageClientService";
 import { LogService } from "./Services/LogService";
 import { ProgressService } from "./Services/ProgressService";
+import { registerBuildTask } from "./Tasks/task";
 
 const COMMAND_ID_PREFIX = "android";
 
@@ -28,7 +29,7 @@ export async function activate(context: ExtensionContext) {
 
     let logService : LogService = container.resolve(LogService);    
     
-    container.resolve(GradleService).registerBuildTask();
+    registerBuildTask();
 
     let languageClientService : LanguageClientService = container.resolve(LanguageClientService);
     let disposable = await languageClientService.launchServer();

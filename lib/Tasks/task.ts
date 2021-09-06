@@ -3,7 +3,7 @@ import { container } from "tsyringe";
 import { tasks } from "vscode";
 import { BaseTask } from "./BaseTask";
 
-export { getAllTask, getAllTaskName };
+export { getAllTask, getAllTaskName ,registerBuildTask};
 
 requireDir(".");
 
@@ -20,3 +20,10 @@ async function getAllTaskName() : Promise<string[]>{
     });
 }
 
+async function registerBuildTask() : Promise<void> {
+    let taskToBeRegistered: BaseTask[] = await getAllTask();
+    tasks.registerTaskProvider("android", {
+        provideTasks: () => { return taskToBeRegistered },
+        resolveTask: () => undefined
+    });
+}
