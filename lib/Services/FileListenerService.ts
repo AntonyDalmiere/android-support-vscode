@@ -20,7 +20,7 @@ class FileListenerService extends BaseService {
         this.progressManager.startProgress();
         let process: ChildProcess;
         try {
-            process = spawn(await this.gradleService.findGradlePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"], {
+            process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"], {
                 cwd: workspace.workspaceFolders[0].uri.fsPath,
                 shell : true
             });
@@ -52,7 +52,7 @@ class FileListenerService extends BaseService {
         this.progressManager.startProgress();
         let process: ChildProcess;
         try {
-            process = spawn(await this.gradleService.findGradlePath(), ["--watch-fs", "--parallel", "--build-cache", "dependencies"], {
+            process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "dependencies"], {
                 cwd: workspace.workspaceFolders[0].uri.fsPath,
                 shell : true
             });
