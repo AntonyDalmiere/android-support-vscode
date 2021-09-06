@@ -2,6 +2,7 @@ import glob = require("glob");
 import { singleton } from "tsyringe";
 import { workspace } from "vscode";
 import { IToolService } from "./IToolService";
+import { CommandInfo } from "../../Tasks/DoubleCommandCustomTerminal";
 
 export { ApksignerService };
 
@@ -61,9 +62,4 @@ type ApksignerCommandlineType = {
     keyalias: string;
     kspass: string;
     outputPath : string;
-};
-
-type CommandInfo = {
-    execPath: string,
-    args: string[]
 };
