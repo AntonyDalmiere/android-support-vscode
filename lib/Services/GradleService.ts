@@ -8,7 +8,7 @@ import { platform } from "process";
 import { singleton } from "tsyringe";
 import { tasks, workspace } from "vscode";
 import { BaseService } from "./BaseService";
-import { RjarError } from "./Error/RjarError";
+import { RjarError } from "../Error/RjarError";
 import { ProgressService } from "./ProgressService";
 import { BaseTask } from "./Tasks/BaseTask";
 import { getAllTask } from "./Tasks/task";

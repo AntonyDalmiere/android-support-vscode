@@ -4,7 +4,7 @@ import { EventEmitter } from "events";
 import { singleton } from "tsyringe";
 import { ProgressLocation, window } from "vscode";
 import { BaseService } from "./BaseService";
-import { GradleError } from "./Error/GradleError";
+import { GradleError } from "../Error/GradleError";
 import { LogService } from "./LogService";
 
 export { ProgressService, START_MESSAGE };
