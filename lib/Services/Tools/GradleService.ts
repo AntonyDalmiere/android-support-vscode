@@ -10,6 +10,7 @@ import { workspace } from "vscode";
 import { RjarError } from "../../Error/RjarError";
 import { IToolService } from "./IToolService";
 import { ProgressService } from "../ProgressService";
+import { env as interpolateEnvVar} from "string-env-interpolation";
 
 export { GradleService };
 
@@ -65,7 +66,7 @@ class GradleService extends IToolService  {
 
         let p2 = new Promise<string[]>((res, rej) => {
             /* Find the gradle home. */
-            let gradlehome = Path.join(homedir(), ".gradle", "caches");
+            let gradlehome = Path.join(this.getGradlePath(), "caches");
             /* SHow an error message if the user doesn't have gradle */
             if (!existsSync(gradlehome)) {
                 rej(`Can't locate gradle at ${gradlehome}`);
@@ -105,6 +106,12 @@ class GradleService extends IToolService  {
             progressManager.cancelProgress(e);
             return ["FAIL"];
         }
+    }
+
+    private getGradlePath() : string{
+        let variableDict = process.env;
+        variableDict["HOMEDIR"] = homedir();
+        return interpolateEnvVar(workspace.getConfiguration("android").get("gradleHome"),variableDict);
     }
 }
 
