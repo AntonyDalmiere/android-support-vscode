@@ -44,10 +44,7 @@ class GradleService extends IToolService  {
         /* Find android.jar location. */
         let p1 = new Promise<string[]>((res, rej) => {
             /* the path of the android sdk */
-            let androidSdkPath: string = workspace.getConfiguration("android").get("sdkLocation");
-            if (androidSdkPath == undefined || androidSdkPath.length == 0) {
-                androidSdkPath = process.env.ANDROID_SDK_ROOT;
-            }
+            let androidSdkPath: string = IToolService.getAndroidSDKPath(); 
 
             /* if androidSDK is not found , we show an error dialog. */
             if (androidSdkPath == undefined) {

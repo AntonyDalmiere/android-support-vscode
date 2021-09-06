@@ -1,5 +1,4 @@
 import glob = require("glob");
-import { workspace } from "vscode";
 import { IToolService } from "./IToolService";
 import { CommandInfo } from "../../Tasks/DoubleCommandCustomTerminal";
 
@@ -9,10 +8,7 @@ class ZipalignService extends IToolService {
     public toolName: string = "zipalign";
     public getExecutablePath(): string | Promise<string> {
         return new Promise((res, rej) => {
-            let androidSdkPath: string = workspace.getConfiguration("android").get("sdkLocation");
-            if (androidSdkPath == undefined || androidSdkPath.length == 0) {
-              androidSdkPath = process.env.ANDROID_SDK_ROOT;
-            }
+          let androidSdkPath: string = IToolService.getAndroidSDKPath(); 
       
             /* if androidSDK is not found , we show an error dialog. */
             if (androidSdkPath == undefined) {
@@ -24,7 +20,7 @@ class ZipalignService extends IToolService {
               root: androidSdkPath
             }, (err: Error, matches: string[]) => {
               if (err != undefined || matches.length == 0) {
-                rej(`Can't locate zipalign at ${androidSdkPath || "ANDROID_SDK_ROOT"} because of ${err.message}.`);
+                rej(`Can't locate zipalign at ${androidSdkPath || "ANDROID_SDK_ROOT"} because of ${err}.`);
               }
               /* Add each apksigner in classpath. */
               res(matches[0]);

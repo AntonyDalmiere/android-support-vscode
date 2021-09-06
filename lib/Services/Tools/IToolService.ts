@@ -1,4 +1,8 @@
 import { BaseService } from "../BaseService";
+import { env as interpolateEnvVar} from "string-env-interpolation";
+import { workspace } from "vscode";
+import process = require("process");
+import { homedir } from "os";
 
 export {IToolService};
 
@@ -22,6 +26,12 @@ abstract class IToolService extends BaseService{
         catch{
             return false;
         }
+    }
+
+    protected static getAndroidSDKPath() : string {
+        let variableDict = process.env;
+        variableDict["HOMEDIR"] = homedir();
+        return interpolateEnvVar(workspace.getConfiguration("android").get("sdkLocation"),variableDict);
     }
 }
 

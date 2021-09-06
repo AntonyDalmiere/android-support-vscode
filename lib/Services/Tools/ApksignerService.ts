@@ -1,8 +1,7 @@
 import glob = require("glob");
 import { singleton } from "tsyringe";
-import { workspace } from "vscode";
-import { IToolService } from "./IToolService";
 import { CommandInfo } from "../../Tasks/DoubleCommandCustomTerminal";
+import { IToolService } from "./IToolService";
 
 export { ApksignerService };
 
@@ -12,11 +11,7 @@ class ApksignerService extends IToolService {
 
     public getExecutablePath(): Promise<string> {
         return new Promise((res, rej) => {
-            let androidSdkPath: string = workspace.getConfiguration("android").get("sdkLocation");
-            if (androidSdkPath == undefined || androidSdkPath.length == 0) {
-                androidSdkPath = process.env.ANDROID_SDK_ROOT;
-            }
-
+            let androidSdkPath: string = IToolService.getAndroidSDKPath();
             /* if androidSDK is not found , we show an error dialog. */
             if (androidSdkPath == undefined) {
                 rej("Can't find android SDK.");
@@ -27,7 +22,7 @@ class ApksignerService extends IToolService {
                 root: androidSdkPath
             }, (err: Error, matches: string[]) => {
                 if (err != undefined || matches.length == 0) {
-                    rej(`Can't locate apksigner at ${androidSdkPath || "ANDROID_SDK_ROOT"} because of ${err.message}.`);
+                    rej(`Can't locate apksigner at ${androidSdkPath || "ANDROID_SDK_ROOT"} because of ${err?.message}.`);
                 }
                 /* Add each apksigner in classpath. */
                 res(matches[0]);
