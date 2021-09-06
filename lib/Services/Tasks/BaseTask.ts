@@ -8,7 +8,7 @@ import { SimpleExecution } from "./SimpleExecution";
 export class BaseTask extends Task {
     public execution: SimpleExecution | CustomExecution;
     // @ts-ignore
-    constructor(name: string, execution = new SimpleExecution("exit", ["2"]), protected showMessage: boolean = true) {
+    constructor(name: string, execution = new SimpleExecution("exit", ["2"]), public showMessage: boolean = true) {
         super({
             "type": "android",
             "name": name

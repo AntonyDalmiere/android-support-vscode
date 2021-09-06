@@ -78,7 +78,7 @@ class GenerateReleaseSignedApkTask extends BaseTask {
         };
         let keyStoreFile = keystoreFileArray[0].fsPath;
         let generateReleaseApk = await container.resolve<Promise<GenerateReleaseApkTask>>("GenerateReleaseApkTask");
-        generateReleaseApk.setHideMessage();
+        generateReleaseApk.showMessage = false;
         generateReleaseApk.disablePreTask();
         await this.onPreTask();
         let [_, generateReleaseApkExitCode] = await Promise.all([tasks.executeTask(generateReleaseApk), generateReleaseApk.waitForEnd()]);

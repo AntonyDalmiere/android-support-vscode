@@ -12,7 +12,7 @@ class RjarError extends GradleError{
             callback : function(){
                 container.resolve<Promise<GenerateDebugApkTask>>("GenerateDebugApkTask")
                 .then(function(generateDebugApkTask){
-                    generateDebugApkTask.setHideMessage();
+                    generateDebugApkTask.showMessage = false;
                     generateDebugApkTask.disablePreTask();
                     tasks.executeTask(generateDebugApkTask);
                 })
