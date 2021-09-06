@@ -51,7 +51,6 @@ export class BaseTask extends Task {
     }
     protected onPreTask () : Promise<void>{
         return new Promise<void>( (res)=>{
-            console.log(this.name + " " + new Date().toLocaleTimeString() );
             res();
         }   );
     }
