@@ -99,7 +99,6 @@ export class BaseTask extends Task {
             return null;
         }
         apks.sort(compare);
-        apks.forEach((uri) => {console.log(uri.toString() + " " + statSync(uri.fsPath).mtime.toLocaleDateString() + " " + statSync(uri.fsPath).mtime.toLocaleTimeString())});
         return apks[0];
     }
 
