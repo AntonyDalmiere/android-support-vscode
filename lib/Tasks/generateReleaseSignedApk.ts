@@ -6,8 +6,8 @@ import { ApksignerService } from "../Services/Tools/ApksignerService";
 import { BaseTask } from "./BaseTask";
 import { FailingCustomTerminal } from "./FailingCustomTerminal";
 import { GenerateReleaseApkTask } from "./generateReleaseApk";
-import glob = require("glob");
 import {DoubleCommandCustomTerminal,CommandInfo} from "./DoubleCommandCustomTerminal";
+import { ZipalignService } from "../Services/Tools/ZipalignService";
 export { GenerateReleaseSignedApkTask };
 
 @registry([
@@ -83,10 +83,10 @@ class GenerateReleaseSignedApkTask extends BaseTask {
           return new FailingCustomTerminal("Can't generate APK.");
         }
         let outputZipalignedApk = Uri.joinPath(Uri.parse(dirname((await this.getOutputApk()).fsPath)), "signedAPK.apk");
-        let commandLineZipalign : CommandInfo = this.buildZipalignCommandline({
-          execPath: await this.getZipalignPath(),
-          inputPath: (await this.getOutputApk()).fsPath,
-          outputPath: outputZipalignedApk.fsPath
+
+        let commandLineZipalign : CommandInfo = await container.resolve(ZipalignService).zipalignApk({
+          inputPath : (await this.getOutputApk()).fsPath,
+          outputPath : outputZipalignedApk.fsPath
         });
 
         let commandLineApkSigner = await container.resolve(ApksignerService).signApk({
@@ -96,10 +96,12 @@ class GenerateReleaseSignedApkTask extends BaseTask {
           kspass : kspass,
           outputPath : outputZipalignedApk.fsPath
         });
+
         let doubleCommandCustomTerminal = new DoubleCommandCustomTerminal(
           commandLineZipalign ,
           commandLineApkSigner
         );
+
         doubleCommandCustomTerminal.on("end",(code) => {
           this.onTaskFinished(code);
         });
@@ -107,14 +109,6 @@ class GenerateReleaseSignedApkTask extends BaseTask {
       }
     );
     
-  }
-
-
-  private buildZipalignCommandline(inputParameter: ZipalignCommandlineType) : CommandInfo {
-    return {
-      execPath : inputParameter.execPath,
-      args : ["-f","-v", "4", inputParameter.inputPath, inputParameter.outputPath]
-    }
   }
 
   protected onPreTask() : Promise<void>{
@@ -125,40 +119,5 @@ class GenerateReleaseSignedApkTask extends BaseTask {
     ).then(super.onPreTask)
 }
 
-  private async getZipalignPath(): Promise<string> {
-    return new Promise((res, rej) => {
-      let androidSdkPath: string = workspace.getConfiguration("android").get("sdkLocation");
-      if (androidSdkPath == undefined || androidSdkPath.length == 0) {
-        androidSdkPath = process.env.ANDROID_SDK_ROOT;
-      }
-
-      /* if androidSDK is not found , we show an error dialog. */
-      if (androidSdkPath == undefined) {
-        rej("Can't find android SDK.");
-      }
-      glob("/**/zipalign", {
-        cwd: androidSdkPath,
-        absolute: true,
-        root: androidSdkPath
-      }, (err: Error, matches: string[]) => {
-        if (err != undefined || matches.length == 0) {
-          rej(`Can't locate zipalign at ${androidSdkPath || "ANDROID_SDK_ROOT"} because of ${err.message}.`);
-        }
-        /* Add each apksigner in classpath. */
-        res(matches[0]);
-      });
-    });
-  }
-}
-
-
-
-type ZipalignCommandlineType = BaseCommandlineType & {
-  inputPath: string
-};
-
-type BaseCommandlineType = {
-  execPath: string;
-  outputPath: string;
 }
 
