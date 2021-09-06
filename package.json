@@ -105,6 +105,11 @@
                 "command": "android.buildsignedreleaseapk",
                 "title": "Android: Build signed release apk.",
                 "enablement": "android.enabled"
+            },
+            {
+                "command": "android.cleanproject",
+                "title": "Android: Clean project.",
+                "enablement": "android.enabled"
             }
         ],
         "submenus": [
@@ -129,6 +134,9 @@
                 },
                 {
                     "command": "android.buildsignedreleaseapk"
+                },
+                {
+                    "command": "android.cleanproject"
                 }
             ]
         }

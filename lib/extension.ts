@@ -39,6 +39,7 @@ export async function activate(context: ExtensionContext) {
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".builddebugapk", async () => {tasks.executeTask(await container.resolve("GenerateDebugApkTask"))}));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildreleaseapk", async () => {tasks.executeTask(await container.resolve("GenerateReleaseApkTask"))}));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildsignedreleaseapk", async () => {tasks.executeTask(await container.resolve("GenerateReleaseSignedApkTask"))}));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".cleanproject", async () => {tasks.executeTask(await container.resolve("CleanProjectTask"))}));
 
 
 }
