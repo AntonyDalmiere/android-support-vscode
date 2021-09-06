@@ -2,7 +2,7 @@ import { unlinkSync } from "fs";
 import { EventEmitter } from "stream";
 import { registry } from "tsyringe";
 import { Uri, workspace } from "vscode";
-import { GradleService } from "../Services/GradleService";
+import { GradleService } from "../Services/Tools/GradleService";
 import { BaseTask } from "./BaseTask";
 import { SimpleExecution } from "./SimpleExecution";
 

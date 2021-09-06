@@ -5,7 +5,7 @@ import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
 import {  commands, ExtensionContext, tasks } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
-import { GradleService } from "./Services/GradleService";
+import { GradleService } from "./Services/Tools/GradleService";
 import { LanguageClientService } from "./Services/LanguageClientService";
 import { LogService } from "./Services/LogService";
 import { ProgressService } from "./Services/ProgressService";

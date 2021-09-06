@@ -7,7 +7,7 @@ import { LanguageClient } from "vscode-languageclient";
 import { BaseService } from "./BaseService";
 import { singleton } from "tsyringe";
 import { ProgressService } from "./ProgressService";
-import { GradleService } from "./GradleService";
+import { GradleService } from "./Tools/GradleService";
 
 export {FileListenerService};
 

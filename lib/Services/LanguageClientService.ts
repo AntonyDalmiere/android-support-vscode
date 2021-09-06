@@ -6,7 +6,7 @@ import { ProgressService } from "./ProgressService";
 import { decoration, loadStyles } from "../textMate";
 import { BaseService } from "./BaseService";
 import { FileListenerService } from "./FileListenerService";
-import { GradleService } from "./GradleService";
+import { GradleService } from "./Tools/GradleService";
 import { LogService } from "./LogService";
 import 'source-map-support/register';
 

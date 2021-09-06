@@ -7,9 +7,9 @@ import * as Path from "path";
 import { platform } from "process";
 import { singleton } from "tsyringe";
 import { workspace } from "vscode";
-import { RjarError } from "../Error/RjarError";
+import { RjarError } from "../../Error/RjarError";
 import { IToolService } from "./IToolService";
-import { ProgressService } from "./ProgressService";
+import { ProgressService } from "../ProgressService";
 
 export { GradleService };
 
