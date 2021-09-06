@@ -17,7 +17,7 @@ class SimpleExecution extends CustomExecution {
                     await this.beforeRun();
                 }
                 catch(e : unknown) {
-                    return new FailingCustomTerminal("Error executing " + command + " " + this.beforeRun.arguments.join(" ") + "because of " + (e as Error).message);
+                    return new FailingCustomTerminal("Error executing " + command + " " + args.join(" ") + "because of " + e);
                 }
             }
             let process: ChildProcess = spawn(command, args, {
