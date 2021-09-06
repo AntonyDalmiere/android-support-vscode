@@ -4,9 +4,10 @@ import { EventEmitter } from "events";
 import { singleton } from "tsyringe";
 import { ProgressLocation, window } from "vscode";
 import { BaseService } from "./BaseService";
+import { GradleError } from "./Error/GradleError";
 import { LogService } from "./LogService";
 
-export {ProgressService,START_MESSAGE};
+export { ProgressService, START_MESSAGE };
 
 const START_MESSAGE : string = "Compiling new asset";
 
@@ -48,6 +49,20 @@ class ProgressService extends BaseService {
         if(typeof e === "string"){
             errorMsg = e;
         }
-        window.showErrorMessage(errorMsg);
+        if(! (e instanceof GradleError)){
+            window.showErrorMessage(errorMsg);
+        }
+        else{
+            let userOption = e.possibleFix;
+            let labelList : string[] = userOption.map(option => option.name);
+            window.showErrorMessage(errorMsg,...labelList)
+            .then((userChoice : string) => {
+                let matchingOpt = userOption.filter(option => option.name === userChoice);
+                if(matchingOpt.length == 0){
+                    return;
+                }
+                matchingOpt[0].callback();
+            });
+        }
     }
 }

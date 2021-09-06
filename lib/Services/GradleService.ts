@@ -8,6 +8,7 @@ import { platform } from "process";
 import { singleton } from "tsyringe";
 import { tasks, workspace } from "vscode";
 import { BaseService } from "./BaseService";
+import { RjarError } from "./Error/RjarError";
 import { ProgressService } from "./ProgressService";
 import { BaseTask } from "./Tasks/BaseTask";
 import { getAllTask } from "./Tasks/task";
@@ -76,7 +77,7 @@ class GradleService extends BaseService {
                 root: workspace.workspaceFolders[0].uri.fsPath
             }, (err: Error, matches: string[]) => {
                 if (err != undefined || matches.length == 0) {
-                    rej("Can't locate R.jar in your project.");
+                    rej(new RjarError("Can't locate R.jar in your project."));
                 }
                 res(matches);
             });
@@ -86,7 +87,7 @@ class GradleService extends BaseService {
             return [...a, ...b, ...c];
         }
         catch (e) {
-            progressManager.cancelProgress(e)
+            progressManager.cancelProgress(e);
             return ["FAIL"];
         }
     }
