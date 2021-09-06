@@ -93,17 +93,17 @@
         "commands": [
             {
                 "command": "android.builddebugapk",
-                "title": "Build debug apk.",
+                "title": "Android: Build debug apk.",
                 "enablement": "android.enabled"
             },
             {
                 "command": "android.buildreleaseapk",
-                "title": "Build release apk.",
+                "title": "Android: Build release apk.",
                 "enablement": "android.enabled"
             },
             {
                 "command": "android.buildsignedreleaseapk",
-                "title": "Build signed release apk.",
+                "title": "Android: Build signed release apk.",
                 "enablement": "android.enabled"
             }
         ],
