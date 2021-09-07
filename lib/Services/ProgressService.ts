@@ -14,6 +14,7 @@ const START_MESSAGE: string = "Compiling new asset";
 @singleton()
 class ProgressService extends BaseService {
 
+    private _workInProgress: boolean = false;
     private eventEmitter: EventEmitter;
 
     constructor(private logService: LogService) {
@@ -35,10 +36,12 @@ class ProgressService extends BaseService {
     }
 
     public startProgress(name?: string) {
+        this._workInProgress = true;
         this.eventEmitter.emit("start", name ?? START_MESSAGE);
     }
     public endProgress() {
         this.eventEmitter.emit("stop");
+        this._workInProgress = false;
     }
     public cancelProgress(e: Error | string) {
         this.endProgress();
@@ -64,5 +67,9 @@ class ProgressService extends BaseService {
                     matchingOpt[0].callback();
                 });
         }
+    }
+
+    public get workInProgress() {
+        return this._workInProgress;
     }
 }

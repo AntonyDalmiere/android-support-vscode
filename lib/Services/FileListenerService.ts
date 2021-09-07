@@ -88,13 +88,13 @@ class FileListenerService extends BaseService {
     public setUpFileListener(client: LanguageClient): void {
         /** Setup file observer for xml ressouerce file */
         let watcherXML = workspace.createFileSystemWatcher("**/res/**/*.xml");
-        watcherXML.onDidChange(() => this.onXMLChanged(client));
-        watcherXML.onDidChange(() => this.onXMLChanged(client));
+        watcherXML.onDidChange(() => { if (!this.progressManager.workInProgress) { this.onXMLChanged(client) } });
+        watcherXML.onDidChange(() => { if (!this.progressManager.workInProgress) { this.onXMLChanged(client) } });
 
         /** Setup file observer for gradle build. */
         let watcherGradle = workspace.createFileSystemWatcher("**/build.gradle");
-        watcherGradle.onDidChange(() => this.onGradleConfigChanged(client));
-        watcherGradle.onDidCreate(() => this.onGradleConfigChanged(client));
+        watcherGradle.onDidChange(() => { if (!this.progressManager.workInProgress) { this.onGradleConfigChanged(client) } });
+        watcherGradle.onDidCreate(() => { if (!this.progressManager.workInProgress) { this.onGradleConfigChanged(client) } });
     }
 
 }
