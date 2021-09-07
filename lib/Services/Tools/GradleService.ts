@@ -12,6 +12,7 @@ import { IToolService } from "./IToolService";
 import { ProgressService } from "../ProgressService";
 import { env as interpolateEnvVar} from "string-env-interpolation";
 import { AndroidSDKNotfoundError } from "../../Error/AndroidSDKNotfoundError";
+import { GradleNotFoundError } from "../../Error/GradleNotFoundError";
 
 export { GradleService };
 
@@ -70,7 +71,7 @@ class GradleService extends IToolService  {
             let gradlehome = Path.join(this.getGradlePath(), "caches");
             /* SHow an error message if the user doesn't have gradle */
             if (!existsSync(gradlehome)) {
-                rej(`Can't locate gradle at ${gradlehome}`);
+                rej(new GradleNotFoundError(`Can't locate gradle at ${gradlehome}`));
             }
 
             /* Locate all user's dependency */
