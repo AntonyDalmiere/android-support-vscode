@@ -1,7 +1,6 @@
 'use strict';
 
 import { ChildProcess, spawn } from "child_process";
-import { debounce } from "debounce";
 import { workspace } from "vscode";
 import { LanguageClient } from "vscode-languageclient";
 import { BaseService } from "./BaseService";
@@ -89,13 +88,13 @@ class FileListenerService extends BaseService {
     public setUpFileListener(client: LanguageClient): void {
         /** Setup file observer for xml ressouerce file */
         let watcherXML = workspace.createFileSystemWatcher("**/res/**/*.xml");
-        watcherXML.onDidChange(debounce(() => this.onXMLChanged(client), 1000, true));
-        watcherXML.onDidCreate(debounce(() => this.onXMLChanged(client), 1000, true));
+        watcherXML.onDidChange(() => this.onXMLChanged(client));
+        watcherXML.onDidChange(() => this.onXMLChanged(client));
 
         /** Setup file observer for gradle build. */
         let watcherGradle = workspace.createFileSystemWatcher("**/build.gradle");
-        watcherGradle.onDidChange(debounce(() => this.onGradleConfigChanged(client), 1000, true));
-        watcherGradle.onDidCreate(debounce(() => this.onGradleConfigChanged(client), 1000, true));
+        watcherGradle.onDidChange(() => this.onGradleConfigChanged(client));
+        watcherGradle.onDidCreate(() => this.onGradleConfigChanged(client));
     }
 
 }
