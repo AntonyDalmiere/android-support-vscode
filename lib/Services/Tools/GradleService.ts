@@ -10,14 +10,14 @@ import { workspace } from "vscode";
 import { RjarError } from "../../Error/RjarError";
 import { IToolService } from "./IToolService";
 import { ProgressService } from "../ProgressService";
-import { env as interpolateEnvVar} from "string-env-interpolation";
+import { env as interpolateEnvVar } from "string-env-interpolation";
 import { AndroidSDKNotfoundError } from "../../Error/AndroidSDKNotfoundError";
 import { GradleNotFoundError } from "../../Error/GradleNotFoundError";
 
 export { GradleService };
 
 @singleton()
-class GradleService extends IToolService  {
+class GradleService extends IToolService {
     public toolName: string = "gradle";
 
     public async getExecutablePath(): Promise<string> {
@@ -37,7 +37,7 @@ class GradleService extends IToolService  {
             throw new Error("Can't find gradle wrapper in workspace root.");
         }
     }
-    
+
     /**
      * Get the list of all jars needed for the compilation.
      * @returns List of classpath of all jar needed to compilation.
@@ -47,7 +47,7 @@ class GradleService extends IToolService  {
         /* Find android.jar location. */
         let p1 = new Promise<string[]>((res, rej) => {
             /* the path of the android sdk */
-            let androidSdkPath: string = IToolService.getAndroidSDKPath(); 
+            let androidSdkPath: string = IToolService.getAndroidSDKPath();
 
             /* if androidSDK is not found , we show an error dialog. */
             if (androidSdkPath == undefined) {
@@ -110,10 +110,10 @@ class GradleService extends IToolService  {
         }
     }
 
-    private getGradlePath() : string{
+    private getGradlePath(): string {
         let variableDict = process.env;
         variableDict["HOMEDIR"] = homedir();
-        return interpolateEnvVar(workspace.getConfiguration("android").get("gradleHome"),variableDict);
+        return interpolateEnvVar(workspace.getConfiguration("android").get("gradleHome"), variableDict);
     }
 }
 

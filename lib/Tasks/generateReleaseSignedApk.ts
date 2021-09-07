@@ -6,7 +6,7 @@ import { ApksignerService } from "../Services/Tools/ApksignerService";
 import { BaseTask } from "./BaseTask";
 import { FailingCustomTerminal } from "./FailingCustomTerminal";
 import { GenerateReleaseApkTask } from "./generateReleaseApk";
-import {DoubleCommandCustomTerminal,CommandInfo} from "./DoubleCommandCustomTerminal";
+import { DoubleCommandCustomTerminal, CommandInfo } from "./DoubleCommandCustomTerminal";
 import { ZipalignService } from "../Services/Tools/ZipalignService";
 export { GenerateReleaseSignedApkTask };
 
@@ -18,12 +18,13 @@ export { GenerateReleaseSignedApkTask };
       return r;
     })
   },
-  {token: "GenerateReleaseSignedApkTask", useFactory: (async (/*c*/) => {
-    let r = new GenerateReleaseSignedApkTask();
-    await r.init(/*c.resolve(GradleService)*/);
-    return r;
-  })
-}
+  {
+    token: "GenerateReleaseSignedApkTask", useFactory: (async (/*c*/) => {
+      let r = new GenerateReleaseSignedApkTask();
+      await r.init(/*c.resolve(GradleService)*/);
+      return r;
+    })
+  }
 ])
 class GenerateReleaseSignedApkTask extends BaseTask {
   constructor() {
@@ -84,40 +85,40 @@ class GenerateReleaseSignedApkTask extends BaseTask {
         }
         let outputZipalignedApk = Uri.joinPath(Uri.parse(dirname((await this.getOutputApk()).fsPath)), "signedAPK.apk");
 
-        let commandLineZipalign : CommandInfo = await container.resolve(ZipalignService).zipalignApk({
-          inputPath : (await this.getOutputApk()).fsPath,
-          outputPath : outputZipalignedApk.fsPath
+        let commandLineZipalign: CommandInfo = await container.resolve(ZipalignService).zipalignApk({
+          inputPath: (await this.getOutputApk()).fsPath,
+          outputPath: outputZipalignedApk.fsPath
         });
 
         let commandLineApkSigner = await container.resolve(ApksignerService).signApk({
-          keyStoreFile : keyStoreFile,
-          keypass : keypass,
-          keyalias : keyalias,
-          kspass : kspass,
-          outputPath : outputZipalignedApk.fsPath
+          keyStoreFile: keyStoreFile,
+          keypass: keypass,
+          keyalias: keyalias,
+          kspass: kspass,
+          outputPath: outputZipalignedApk.fsPath
         });
 
         let doubleCommandCustomTerminal = new DoubleCommandCustomTerminal(
-          commandLineZipalign ,
+          commandLineZipalign,
           commandLineApkSigner
         );
 
-        doubleCommandCustomTerminal.on("end",(code) => {
+        doubleCommandCustomTerminal.on("end", (code) => {
           this.onTaskFinished(code);
         });
         return doubleCommandCustomTerminal;
       }
     );
-    
+
   }
 
-  protected onPreTask() : Promise<void>{
+  protected onPreTask(): Promise<void> {
     return Promise.resolve(workspace.findFiles("**/build/outputs/**/*.apk")).then(
-        (uris : Uri[]) => {
-            uris.forEach((uri : Uri) => {unlinkSync(uri.fsPath)});
-        }
+      (uris: Uri[]) => {
+        uris.forEach((uri: Uri) => { unlinkSync(uri.fsPath) });
+      }
     ).then(super.onPreTask)
-}
+  }
 
 }
 

@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import {  commands, ExtensionContext, tasks } from 'vscode';
+import { commands, ExtensionContext, tasks } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/Tools/GradleService";
 import { LanguageClientService } from "./Services/LanguageClientService";
@@ -18,31 +18,31 @@ const COMMAND_ID_PREFIX = "android";
 
 /** Called when extension is activated */
 export async function activate(context: ExtensionContext) {
-    
-    container.register("context", {useValue: context});
-    container.register<LogService>(LogService, {useClass: LogService}, { lifecycle: Lifecycle.Singleton });
-    container.register<ProgressService>(ProgressService, {useClass: ProgressService}, { lifecycle: Lifecycle.Singleton });
-    container.register<FileListenerService>(FileListenerService, {useClass: FileListenerService}, { lifecycle: Lifecycle.Singleton });
-    container.register<GradleService>(GradleService, {useClass: GradleService}, { lifecycle: Lifecycle.Singleton });
-    container.register<ApksignerService>(ApksignerService, {useClass: ApksignerService}, { lifecycle: Lifecycle.Singleton });
-    container.register<LanguageClientService>(LanguageClientService, {useClass: LanguageClientService}, { lifecycle: Lifecycle.Singleton });
+
+    container.register("context", { useValue: context });
+    container.register<LogService>(LogService, { useClass: LogService }, { lifecycle: Lifecycle.Singleton });
+    container.register<ProgressService>(ProgressService, { useClass: ProgressService }, { lifecycle: Lifecycle.Singleton });
+    container.register<FileListenerService>(FileListenerService, { useClass: FileListenerService }, { lifecycle: Lifecycle.Singleton });
+    container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
+    container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
+    container.register<LanguageClientService>(LanguageClientService, { useClass: LanguageClientService }, { lifecycle: Lifecycle.Singleton });
 
     commands.executeCommand('setContext', 'android.enabled', true);
 
-    let logService : LogService = container.resolve(LogService);    
-    
+    let logService: LogService = container.resolve(LogService);
+
     registerBuildTask();
 
-    let languageClientService : LanguageClientService = container.resolve(LanguageClientService);
+    let languageClientService: LanguageClientService = container.resolve(LanguageClientService);
     let disposable = await languageClientService.launchServer();
     logService.appendLine('Activated Android client.');
     // Options to control the language client
     context.subscriptions.push(disposable);
 
-    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".builddebugapk", async () => {tasks.executeTask(await container.resolve("GenerateDebugApkTask"))}));
-    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildreleaseapk", async () => {tasks.executeTask(await container.resolve("GenerateReleaseApkTask"))}));
-    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildsignedreleaseapk", async () => {tasks.executeTask(await container.resolve("GenerateReleaseSignedApkTask"))}));
-    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".cleanproject", async () => {tasks.executeTask(await container.resolve("CleanProjectTask"))}));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".builddebugapk", async () => { tasks.executeTask(await container.resolve("GenerateDebugApkTask")) }));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildreleaseapk", async () => { tasks.executeTask(await container.resolve("GenerateReleaseApkTask")) }));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildsignedreleaseapk", async () => { tasks.executeTask(await container.resolve("GenerateReleaseSignedApkTask")) }));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".cleanproject", async () => { tasks.executeTask(await container.resolve("CleanProjectTask")) }));
 
 
 }

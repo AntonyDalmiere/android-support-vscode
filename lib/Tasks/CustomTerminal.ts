@@ -12,8 +12,8 @@ class CustomTerminal implements Pseudoterminal {
 
   constructor(process: ChildProcess) {
     this.process = process;
-    this.process.stdout.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.bgWhite.black("[INFO]") + " " + replaceall("\n","\n\r\r",b.toString()) + "\n\r") });
-    this.process.stderr.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.red("[ERROR] ") + replaceall("\n","\n\r\r",b.toString()) + "\n\r")  });
+    this.process.stdout.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.bgWhite.black("[INFO]") + " " + replaceall("\n", "\n\r\r", b.toString()) + "\n\r") });
+    this.process.stderr.on("data", (b: Buffer) => { this.writeEmitter.fire(cli_color.red("[ERROR] ") + replaceall("\n", "\n\r\r", b.toString()) + "\n\r") });
 
   }
 

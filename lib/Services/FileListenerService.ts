@@ -9,11 +9,11 @@ import { singleton } from "tsyringe";
 import { ProgressService } from "./ProgressService";
 import { GradleService } from "./Tools/GradleService";
 
-export {FileListenerService};
+export { FileListenerService };
 
 @singleton()
 class FileListenerService extends BaseService {
-    constructor(private progressManager : ProgressService,private gradleService : GradleService) {
+    constructor(private progressManager: ProgressService, private gradleService: GradleService) {
         super();
     }
     private async onXMLChanged(client: LanguageClient) {
@@ -22,28 +22,28 @@ class FileListenerService extends BaseService {
         try {
             process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"], {
                 cwd: workspace.workspaceFolders[0].uri.fsPath,
-                shell : true
+                shell: true
             });
         }
         catch (e: unknown) {
             if (e instanceof Error) {
                 this.progressManager.cancelProgress(e);
             }
-            else{
+            else {
                 this.progressManager.cancelProgress("Impossible to execute the gradle daemon.");
                 return;
             }
         }
         process.on("exit", async (code: number) => {
-            this.onProcessEnded(code,client,"assembleRelease");
+            this.onProcessEnded(code, client, "assembleRelease");
         });
         process.on("close", async (code: number) => {
-            this.onProcessEnded(code,client,"assembleRelease");
+            this.onProcessEnded(code, client, "assembleRelease");
         });
         process.on("error", async () => {
-                this.progressManager.cancelProgress("Can't run gradlew assembleRelease");
+            this.progressManager.cancelProgress("Can't run gradlew assembleRelease");
         });
-        
+
 
     }
 
@@ -54,29 +54,29 @@ class FileListenerService extends BaseService {
         try {
             process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "dependencies"], {
                 cwd: workspace.workspaceFolders[0].uri.fsPath,
-                shell : true
+                shell: true
             });
         }
         catch (e: unknown) {
             if (e instanceof Error) {
                 this.progressManager.cancelProgress(e.message);
             }
-            else{
+            else {
                 this.progressManager.cancelProgress("Impossible to execute the gradle daemon.");
                 return;
             }
         }
         process.on("exit", async (code: number) => {
-            this.onProcessEnded(code,client,"dependencies");
+            this.onProcessEnded(code, client, "dependencies");
         });
         process.on("close", async (code: number) => {
-            this.onProcessEnded(code,client,"dependencies");
+            this.onProcessEnded(code, client, "dependencies");
         });
-        process.on("error", async () =>{
-                this.progressManager.cancelProgress("Can't run gradlew dependencies");
+        process.on("error", async () => {
+            this.progressManager.cancelProgress("Can't run gradlew dependencies");
         });
     }
-    private async onProcessEnded  (code : Number,client :LanguageClient,taskname : string): Promise<void>{
+    private async onProcessEnded(code: Number, client: LanguageClient, taskname: string): Promise<void> {
         if (code == 0) {
             let classpaths = await this.gradleService.getNewClasspath(this.progressManager);
             client.sendRequest("custom/classpathUpdate", classpaths);

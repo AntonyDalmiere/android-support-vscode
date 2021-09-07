@@ -1,10 +1,10 @@
 'use strict';
-import {window, TextEditorDecorationType, DecorationRangeBehavior, DecorationRenderOptions} from 'vscode';
+import { window, TextEditorDecorationType, DecorationRangeBehavior, DecorationRenderOptions } from 'vscode';
 import * as scopes from './scopes'
 
 // Create decoration types from scopes lazily
 const decorationCache = new Map<string, TextEditorDecorationType>()
-export function decoration(scope: string): TextEditorDecorationType|undefined {
+export function decoration(scope: string): TextEditorDecorationType | undefined {
 	// If we've already created a decoration for `scope`, use it
 	if (decorationCache.has(scope)) {
 		return decorationCache.get(scope)

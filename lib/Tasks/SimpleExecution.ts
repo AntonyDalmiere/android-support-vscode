@@ -7,16 +7,15 @@ import { FailingCustomTerminal } from "./FailingCustomTerminal";
 export { SimpleExecution };
 
 class SimpleExecution extends CustomExecution {
-    public beforeRun : () => Promise<void>;
+    public beforeRun: () => Promise<void>;
     private eventEmitter = new EventEmitter();
     constructor(command: string, args: string[]) {
         super(async (): Promise<Pseudoterminal> => {
-            if( this.beforeRun != null )
-            {
-                try{
+            if (this.beforeRun != null) {
+                try {
                     await this.beforeRun();
                 }
-                catch(e : unknown) {
+                catch (e: unknown) {
                     return new FailingCustomTerminal("Error executing " + command + " " + args.join(" ") + "because of " + e);
                 }
             }
@@ -30,7 +29,7 @@ class SimpleExecution extends CustomExecution {
         });
     }
 
-    public on(_evtName : string,callback: (n: number) => void) {
+    public on(_evtName: string, callback: (n: number) => void) {
         this.eventEmitter.on("close", (code) => {
             console.log("close emitted");
             callback(code)

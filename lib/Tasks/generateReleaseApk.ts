@@ -9,47 +9,49 @@ import { SimpleExecution } from "./SimpleExecution";
 export { GenerateReleaseApkTask };
 
 @registry([
-    {token:"BaseTask",useFactory: (async(c) =>{
-        let r = new GenerateReleaseApkTask();
-        await r.init(c.resolve(GradleService));
-        return r;
-    })
+    {
+        token: "BaseTask", useFactory: (async (c) => {
+            let r = new GenerateReleaseApkTask();
+            await r.init(c.resolve(GradleService));
+            return r;
+        })
     },
-    {token:"GenerateReleaseApkTask",useFactory: (async(c) =>{
-        let r = new GenerateReleaseApkTask();
-        await r.init(c.resolve(GradleService));
-        return r;
-    })
+    {
+        token: "GenerateReleaseApkTask", useFactory: (async (c) => {
+            let r = new GenerateReleaseApkTask();
+            await r.init(c.resolve(GradleService));
+            return r;
+        })
     }
 ])
-class GenerateReleaseApkTask extends BaseTask{
-    eventEmitter : EventEmitter = new EventEmitter();
-    constructor(){
+class GenerateReleaseApkTask extends BaseTask {
+    eventEmitter: EventEmitter = new EventEmitter();
+    constructor() {
         super('Generate release apk.');
     }
 
-    async init(gradleService : GradleService){
-        super.execution = new SimpleExecution(await gradleService.getExecutablePath(),["--watch-fs", "--parallel", "--build-cache", "assembleRelease"]);
+    async init(gradleService: GradleService) {
+        super.execution = new SimpleExecution(await gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"]);
         super.init(gradleService);
     }
 
-    public onTaskFinished(code : number){
+    public onTaskFinished(code: number) {
         super.onTaskFinished(code);
-        this.eventEmitter.emit("ended",code);
+        this.eventEmitter.emit("ended", code);
     }
 
-    public waitForEnd (): Promise<number>{
+    public waitForEnd(): Promise<number> {
         return new Promise((r) => {
-            this.eventEmitter.on("ended",(code) => {
+            this.eventEmitter.on("ended", (code) => {
                 r(code);
             })
         });
     }
-    
-    protected onPreTask() : Promise<void>{
+
+    protected onPreTask(): Promise<void> {
         return Promise.resolve(workspace.findFiles("**/build/outputs/**/*.apk")).then(
-            (uris : Uri[]) => {
-                uris.forEach((uri : Uri) => {unlinkSync(uri.fsPath)});
+            (uris: Uri[]) => {
+                uris.forEach((uri: Uri) => { unlinkSync(uri.fsPath) });
             }
         ).then(super.onPreTask)
     }

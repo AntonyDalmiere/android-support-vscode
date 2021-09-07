@@ -30,23 +30,24 @@ class ApksignerService extends IToolService {
         });
     }
 
-     public async signApk(inputParameter : ApksignerCommandlineType ) : Promise<CommandInfo> {
+    public async signApk(inputParameter: ApksignerCommandlineType): Promise<CommandInfo> {
         let keyaliasPart = "";
         if (inputParameter.keyalias !== "") {
-          keyaliasPart = `--ks-key-alias ${inputParameter.keyalias}`;
+            keyaliasPart = `--ks-key-alias ${inputParameter.keyalias}`;
         }
         let kspassPart = "";
         if (inputParameter.kspass !== "") {
-          kspassPart = `--ks-pass pass:${inputParameter.kspass}`;
+            kspassPart = `--ks-pass pass:${inputParameter.kspass}`;
         }
         let keypassPart = "";
         if (inputParameter.keypass !== "") {
-          keypassPart = `--key-pass pass:${inputParameter.keypass}`;
+            keypassPart = `--key-pass pass:${inputParameter.keypass}`;
         }
         let kspartfile = `--ks ${inputParameter.keyStoreFile}`;
         return {
-          execPath : await this.getExecutablePath(),
-          args : ["sign",kspartfile,keypassPart, kspassPart, keyaliasPart, inputParameter.outputPath ]};
+            execPath: await this.getExecutablePath(),
+            args: ["sign", kspartfile, keypassPart, kspassPart, keyaliasPart, inputParameter.outputPath]
+        };
     }
 }
 
@@ -56,5 +57,5 @@ type ApksignerCommandlineType = {
     keypass: string;
     keyalias: string;
     kspass: string;
-    outputPath : string;
+    outputPath: string;
 };

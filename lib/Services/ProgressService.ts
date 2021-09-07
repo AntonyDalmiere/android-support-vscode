@@ -9,60 +9,60 @@ import { LogService } from "./LogService";
 
 export { ProgressService, START_MESSAGE };
 
-const START_MESSAGE : string = "Compiling new asset";
+const START_MESSAGE: string = "Compiling new asset";
 
 @singleton()
 class ProgressService extends BaseService {
 
     private eventEmitter: EventEmitter;
 
-    constructor(private logService : LogService) {
+    constructor(private logService: LogService) {
         super();
         this.eventEmitter = new EventEmitter();
-        this.eventEmitter.on("start",(name : string) => {
+        this.eventEmitter.on("start", (name: string) => {
             this.logService.appendLine("started progress");
             window.withProgress({
-                location : ProgressLocation.Window,
-                title : name,
-                cancellable : false
-            },() => {
+                location: ProgressLocation.Window,
+                title: name,
+                cancellable: false
+            }, () => {
                 let promise = new Promise((res) => {
-                    this.eventEmitter.on("stop",res);
+                    this.eventEmitter.on("stop", res);
                 });
                 return promise;
             })
         });
     }
 
-    public startProgress(name? : string){
-        this.eventEmitter.emit("start",name ?? START_MESSAGE);
+    public startProgress(name?: string) {
+        this.eventEmitter.emit("start", name ?? START_MESSAGE);
     }
-    public endProgress(){
+    public endProgress() {
         this.eventEmitter.emit("stop");
     }
-    public cancelProgress(e : Error | string){
+    public cancelProgress(e: Error | string) {
         this.endProgress();
-        let errorMsg : string = "Error during recompiling assets.";
-        if(e instanceof Error){
+        let errorMsg: string = "Error during recompiling assets.";
+        if (e instanceof Error) {
             errorMsg = e.message;
         }
-        if(typeof e === "string"){
+        if (typeof e === "string") {
             errorMsg = e;
         }
-        if(! (e instanceof FixableError)){
+        if (!(e instanceof FixableError)) {
             window.showErrorMessage(errorMsg);
         }
-        else{
+        else {
             let userOption = e.possibleFix;
-            let labelList : string[] = userOption.map(option => option.name);
-            window.showErrorMessage(errorMsg,...labelList)
-            .then((userChoice : string) => {
-                let matchingOpt = userOption.filter(option => option.name === userChoice);
-                if(matchingOpt.length == 0){
-                    return;
-                }
-                matchingOpt[0].callback();
-            });
+            let labelList: string[] = userOption.map(option => option.name);
+            window.showErrorMessage(errorMsg, ...labelList)
+                .then((userChoice: string) => {
+                    let matchingOpt = userOption.filter(option => option.name === userChoice);
+                    if (matchingOpt.length == 0) {
+                        return;
+                    }
+                    matchingOpt[0].callback();
+                });
         }
     }
 }

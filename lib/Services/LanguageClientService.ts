@@ -1,5 +1,5 @@
 import * as Path from "path";
-import {  inject, singleton } from "tsyringe";
+import { inject, singleton } from "tsyringe";
 import { ConfigurationChangeEvent, Disposable, ExtensionContext, IndentAction, languages, Position, Range, TextDocument, window, workspace } from 'vscode';
 import { LanguageClient, LanguageClientOptions, NotificationType, ServerOptions } from "vscode-languageclient";
 import { ProgressService } from "./ProgressService";
@@ -14,10 +14,10 @@ export { LanguageClientService };
 
 @singleton()
 class LanguageClientService extends BaseService {
-    private client : LanguageClient;
+    private client: LanguageClient;
     private colors = new Map<string, SemanticColors>();
     // private context : ExtensionContext;
-    constructor( @inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService,private gradleService : GradleService) {
+    constructor(@inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService, private gradleService: GradleService) {
         super();
         let clientOptions: LanguageClientOptions = {
             // Register the server for java documents
@@ -25,7 +25,7 @@ class LanguageClientService extends BaseService {
                 { scheme: 'file', language: 'java' },
                 // { scheme: 'file', language: 'xml' },
                 // { scheme: 'file', pattern: '**/build.gradle' }
-        ],
+            ],
             synchronize: {
                 fileEvents: [
                     workspace.createFileSystemWatcher('**/*.java'),
@@ -58,24 +58,24 @@ class LanguageClientService extends BaseService {
         // client can be deactivated on extension deactivation
         await loadStyles();
         this.applySemanticColors();
-        this.client.onReady().then(() => {this.onClientReady()});
+        this.client.onReady().then(() => { this.onClientReady() });
         return disposable;
     }
 
-    private async onClientReady() : Promise<void>{
+    private async onClientReady(): Promise<void> {
         try {
             this.logService.appendLine("Client ready");
             this.client.onNotification(new NotificationType('java/reportProgress'), () => {
                 this.progressController.endProgress();
             });
-            this.client.onNotification(new NotificationType('java/colors'),(p : SemanticColors) => { this.cacheSemanticColors(p)});
-            this.context.subscriptions.push(window.onDidChangeVisibleTextEditors(() => {this.applySemanticColors()}));
-            this.context.subscriptions.push(workspace.onDidCloseTextDocument((p) => {this.forgetSemanticColors(p)}));
-            this.context.subscriptions.push(workspace.onDidChangeConfiguration((p) => {this.onChangeConfiguration(p)}))
+            this.client.onNotification(new NotificationType('java/colors'), (p: SemanticColors) => { this.cacheSemanticColors(p) });
+            this.context.subscriptions.push(window.onDidChangeVisibleTextEditors(() => { this.applySemanticColors() }));
+            this.context.subscriptions.push(workspace.onDidCloseTextDocument((p) => { this.forgetSemanticColors(p) }));
+            this.context.subscriptions.push(workspace.onDidChangeConfiguration((p) => { this.onChangeConfiguration(p) }))
             this.fileListenerService.setUpFileListener(this.client);
             this.progressController.startProgress();
             this.client.sendRequest("custom/classpathUpdate", await this.gradleService.getNewClasspath(this.progressController));
-            
+
         }
         catch (e: unknown) {
             if (e instanceof Error) {
@@ -87,8 +87,8 @@ class LanguageClientService extends BaseService {
         }
     }
 
-     // Apply semantic colors using custom notification
-    private asRange(r: RangeLike) : Range {
+    // Apply semantic colors using custom notification
+    private asRange(r: RangeLike): Range {
         return new Range(this.asPosition(r.start), this.asPosition(r.end));
     }
     private asPosition(p: PositionLike) {
@@ -115,10 +115,10 @@ class LanguageClientService extends BaseService {
                     console.warn(scope + ' is not defined in the current theme');
                     return;
                 }
-                editor.setDecorations(d, (ranges.map((r) => {return this.asRange(r)}) as Range[]));
+                editor.setDecorations(d, (ranges.map((r) => { return this.asRange(r) }) as Range[]));
             }
             decorate('variable', c.fields);
-            editor.setDecorations(this.statics, c.statics.map((r) => {return this.asRange(r)}));
+            editor.setDecorations(this.statics, c.statics.map((r) => { return this.asRange(r) }));
         }
     }
     private forgetSemanticColors(doc: TextDocument) {

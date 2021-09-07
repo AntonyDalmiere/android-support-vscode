@@ -14,7 +14,7 @@ class LogService {
     public appendLine(message: string) {
         this.outputChannel.appendLine(message);
     }
-    public error(error : Error){
+    public error(error: Error) {
         this.outputChannel.append("[Error] " + error.stack);
     }
 

@@ -4,7 +4,7 @@ import * as fs from 'fs'
 import * as jsonc from "jsonc-parser"
 
 export interface TextMateRule {
-    scope: string|string[]
+    scope: string | string[]
     settings: TextMateRuleSettings
 }
 
@@ -17,7 +17,7 @@ export interface TextMateRuleSettings {
 // Current theme colors
 const colors = new Map<string, TextMateRuleSettings>()
 
-export function find(scope: string): TextMateRuleSettings|undefined {
+export function find(scope: string): TextMateRuleSettings | undefined {
     return colors.get(scope)
 }
 
@@ -34,9 +34,9 @@ export async function load() {
     // Try to load colors from that theme
     try {
         await loadThemeNamed(themeName)
-    } catch(e) {
-		console.warn('failed to load theme', themeName, e)
-	}
+    } catch (e) {
+        console.warn('failed to load theme', themeName, e)
+    }
 }
 
 // Find current theme on disk

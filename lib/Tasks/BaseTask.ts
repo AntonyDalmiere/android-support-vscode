@@ -40,15 +40,15 @@ export class BaseTask extends Task {
         }
     };
 
-    public disablePreTask(){
-        if("on" in this.execution){
+    public disablePreTask() {
+        if ("on" in this.execution) {
             this.execution.beforeRun = null;
         }
     }
-    protected onPreTask () : Promise<void>{
-        return new Promise<void>( (res)=>{
+    protected onPreTask(): Promise<void> {
+        return new Promise<void>((res) => {
             res();
-        }   );
+        });
     }
 
     public onTaskFinished(exitCode: number | null) {
@@ -62,10 +62,10 @@ export class BaseTask extends Task {
                         let outApk: Uri = (await this.getOutputApk());
                         switch (choice) {
                             case "Show":
-                                if(env.remoteName == "wsl"){
+                                if (env.remoteName == "wsl") {
                                     await commands.executeCommand("remote-wsl.revealInExplorer", outApk);
                                 }
-                                else{
+                                else {
                                     await commands.executeCommand("revealFileInOS", outApk);
                                 }
                                 break;

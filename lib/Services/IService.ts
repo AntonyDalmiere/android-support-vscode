@@ -1,3 +1,3 @@
-interface IService{
-    
+interface IService {
+
 }
