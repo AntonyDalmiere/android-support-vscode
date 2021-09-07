@@ -1,11 +1,11 @@
 import { container } from "tsyringe";
 import { tasks } from "vscode";
 import { GenerateDebugApkTask } from "../Tasks/generateDebugApk";
-import { ClickableOption, GradleError } from "./GradleError";
+import { ClickableOption, FixableError } from "./FixableError";
 
 export {RjarError};
 
-class RjarError extends GradleError{
+class RjarError extends FixableError{
     public possibleFix : ClickableOption = [
         {
             name : "Rebuild project",

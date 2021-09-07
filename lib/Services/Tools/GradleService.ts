@@ -11,6 +11,7 @@ import { RjarError } from "../../Error/RjarError";
 import { IToolService } from "./IToolService";
 import { ProgressService } from "../ProgressService";
 import { env as interpolateEnvVar} from "string-env-interpolation";
+import { AndroidSDKNotfoundError } from "../../Error/AndroidSDKNotfoundError";
 
 export { GradleService };
 
@@ -49,7 +50,7 @@ class GradleService extends IToolService  {
 
             /* if androidSDK is not found , we show an error dialog. */
             if (androidSdkPath == undefined) {
-                rej("Can't locate android SDK.");
+                rej(new AndroidSDKNotfoundError("Can't locate android SDK."));
             }
             glob("/**/android.jar", {
                 cwd: androidSdkPath,
@@ -57,7 +58,7 @@ class GradleService extends IToolService  {
                 root: androidSdkPath
             }, (err: Error, matches: string[]) => {
                 if (err != undefined || matches.length == 0) {
-                    rej(`Can't locate android.jar at ${androidSdkPath || "ANDROID_SDK_ROOT"} because of ${err.message}.`);
+                    rej(new AndroidSDKNotfoundError(`Can't locate android.jar in ${androidSdkPath?.toString()}.`));
                 }
                 /* Add each android.jar in classpath. */
                 res(matches);

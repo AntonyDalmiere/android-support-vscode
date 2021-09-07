@@ -1,7 +1,7 @@
 
-export {GradleError,ClickableOption};
+export {FixableError,ClickableOption};
 
-abstract class GradleError extends Error{
+abstract class FixableError extends Error{
     public possibleFix : ClickableOption;
 }
 

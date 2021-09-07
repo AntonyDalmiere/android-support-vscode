@@ -4,7 +4,7 @@ import { EventEmitter } from "events";
 import { singleton } from "tsyringe";
 import { ProgressLocation, window } from "vscode";
 import { BaseService } from "./BaseService";
-import { GradleError } from "../Error/GradleError";
+import { FixableError } from "../Error/FixableError";
 import { LogService } from "./LogService";
 
 export { ProgressService, START_MESSAGE };
@@ -49,7 +49,7 @@ class ProgressService extends BaseService {
         if(typeof e === "string"){
             errorMsg = e;
         }
-        if(! (e instanceof GradleError)){
+        if(! (e instanceof FixableError)){
             window.showErrorMessage(errorMsg);
         }
         else{
