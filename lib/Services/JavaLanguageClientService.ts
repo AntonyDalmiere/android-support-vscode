@@ -8,12 +8,13 @@ import { BaseService } from "./BaseService";
 import { FileListenerService } from "./FileListenerService";
 import { GradleService } from "./Tools/GradleService";
 import { LogService } from "./LogService";
+import { ILanguageClientService } from "./ILanguageClientService";
 import 'source-map-support/register';
 
-export { LanguageClientService };
+export { JavaLanguageClientService };
 
 @singleton()
-class LanguageClientService extends BaseService {
+class JavaLanguageClientService extends BaseService implements ILanguageClientService {
     private client: LanguageClient;
     private colors = new Map<string, SemanticColors>();
     // private context : ExtensionContext;

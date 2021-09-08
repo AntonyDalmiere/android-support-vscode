@@ -6,11 +6,12 @@ import { container, Lifecycle } from "tsyringe";
 import { commands, ExtensionContext, tasks } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/Tools/GradleService";
-import { LanguageClientService } from "./Services/LanguageClientService";
+import { JavaLanguageClientService } from "./Services/JavaLanguageClientService";
 import { LogService } from "./Services/LogService";
 import { ProgressService } from "./Services/ProgressService";
 import { registerBuildTask } from "./Tasks/task";
 import { ApksignerService } from "./Services/Tools/ApksignerService";
+import { ILanguageClientService } from "./Services/ILanguageClientService";
 
 const COMMAND_ID_PREFIX = "android";
 
@@ -25,7 +26,7 @@ export async function activate(context: ExtensionContext) {
     container.register<FileListenerService>(FileListenerService, { useClass: FileListenerService }, { lifecycle: Lifecycle.Singleton });
     container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
-    container.register<LanguageClientService>(LanguageClientService, { useClass: LanguageClientService }, { lifecycle: Lifecycle.Singleton });
+    container.register<JavaLanguageClientService>(JavaLanguageClientService, { useClass: JavaLanguageClientService }, { lifecycle: Lifecycle.Singleton });
 
     commands.executeCommand('setContext', 'android.enabled', true);
 
@@ -33,7 +34,7 @@ export async function activate(context: ExtensionContext) {
 
     registerBuildTask();
 
-    let languageClientService: LanguageClientService = container.resolve(LanguageClientService);
+    let languageClientService: ILanguageClientService = container.resolve(JavaLanguageClientService);
     let disposable = await languageClientService.launchServer();
     logService.appendLine('Activated Android client.');
     // Options to control the language client
