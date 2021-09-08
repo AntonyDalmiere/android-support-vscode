@@ -1,7 +1,7 @@
 import * as Path from "path";
 import { inject, singleton } from "tsyringe";
 import { ConfigurationChangeEvent, Disposable, ExtensionContext, IndentAction, languages, Position, Range, TextDocument, window, workspace } from 'vscode';
-import { LanguageClient, LanguageClientOptions, NotificationType, ServerOptions } from "vscode-languageclient";
+import { LanguageClient, LanguageClientOptions, NotificationType, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
 import { ProgressService } from "./ProgressService";
 import { decoration, loadStyles } from "../textMate";
 import { BaseService } from "./BaseService";
@@ -33,7 +33,7 @@ class JavaLanguageClientService extends BaseService implements ILanguageClientSe
                 ]
             },
             outputChannel: logService.outputChannel,
-            revealOutputChannelOn: 4 // never
+            revealOutputChannelOn: RevealOutputChannelOn.Never // never
         }
 
         let launcherRelativePath = this.platformSpecificLangServer();
