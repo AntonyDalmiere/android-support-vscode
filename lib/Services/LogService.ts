@@ -1,21 +1,65 @@
 import { singleton } from "tsyringe";
-import { OutputChannel, window } from "vscode";
+import { OutputChannel, ViewColumn, window } from "vscode";
 import 'source-map-support/register';
 
 export { LogService };
 
 @singleton()
 class LogService {
-    public readonly outputChannel: OutputChannel;
+    private readonly mainOutputChannel: OutputChannel;
+    public readonly outputChannelKotlin: PrefixedOutputChannel;
+    public readonly outputChannelJava: PrefixedOutputChannel;
+
+
     constructor() {
-        this.outputChannel = window.createOutputChannel("Java");
+        this.mainOutputChannel = window.createOutputChannel("Android");
+        this.outputChannelJava = new PrefixedOutputChannel("JAVA", this.mainOutputChannel);
+        this.outputChannelKotlin = new PrefixedOutputChannel("KOTLIN", this.mainOutputChannel);
     }
 
     public appendLine(message: string) {
-        this.outputChannel.appendLine(message);
+        this.mainOutputChannel.appendLine("▶ INFO ◀ " + message);
     }
     public error(error: Error) {
-        this.outputChannel.append("[Error] " + error.stack);
+        this.mainOutputChannel.appendLine("▶ ERROR ◀ " + error.stack);
+    }
+}
+
+class PrefixedOutputChannel implements OutputChannel {
+
+    private readonly outputChannel: OutputChannel;
+    public readonly name: string;
+
+    constructor(name: string, outputChannel: OutputChannel) {
+        this.outputChannel = outputChannel;
+        this.name = name;
+    }
+
+    append(value: string): void {
+        this.outputChannel.append(`▶ ${this.name} ◀  ${value}`);
+    }
+
+    appendLine(value: string): void {
+        this.outputChannel.appendLine(`▶ ${this.name} ◀  ${value}`);
+    }
+
+    clear(): void {
+        this.outputChannel.clear();
+    }
+    ///@ts-ignore
+    show(preserveFocus?: boolean): void {
+        this.outputChannel.show(preserveFocus);
+    }
+    ///@ts-ignore
+    show(column?: ViewColumn, preserveFocus?: boolean): void {
+        this.outputChannel.show(column, preserveFocus);
+    }
+
+    hide(): void {
+        this.outputChannel.hide();
+    }
+    dispose(): void {
+        this.outputChannel.dispose();
     }
 
 }

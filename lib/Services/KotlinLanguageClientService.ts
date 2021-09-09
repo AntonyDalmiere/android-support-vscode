@@ -37,7 +37,8 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
                     workspace.createFileSystemWatcher('**/*.kts')
                 ]
             },
-            outputChannel: logService.outputChannel,
+            //@ts-ignore
+            outputChannel: logService.outputChannelKotlin,
             revealOutputChannelOn: RevealOutputChannelOn.Never
         };
         let serverOptions: ServerOptions = {

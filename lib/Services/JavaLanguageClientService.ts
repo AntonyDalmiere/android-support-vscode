@@ -32,7 +32,8 @@ class JavaLanguageClientService extends BaseService implements ILanguageClientSe
                     workspace.createFileSystemWatcher('**/*.java'),
                 ]
             },
-            outputChannel: logService.outputChannel,
+            //@ts-ignore
+            outputChannel: logService.outputChannelJava,
             revealOutputChannelOn: RevealOutputChannelOn.Never // never
         }
 
