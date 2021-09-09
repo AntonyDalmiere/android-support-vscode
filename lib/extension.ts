@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { commands, ExtensionContext, tasks } from 'vscode';
+import { commands, ExtensionContext, tasks, window } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/Tools/GradleService";
 import { JavaLanguageClientService } from "./Services/JavaLanguageClientService";
@@ -26,6 +26,15 @@ export async function activate(context: ExtensionContext) {
     container.register<ProgressService>(ProgressService, { useClass: ProgressService }, { lifecycle: Lifecycle.Singleton });
     container.register<FileListenerService>(FileListenerService, { useClass: FileListenerService }, { lifecycle: Lifecycle.Singleton });
     container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
+    try {
+        if (!container.resolve(GradleService).isToolInstalled()) {
+            throw new Error("Gradle not found in the project.");
+        }
+        await container.resolve(GradleService).markAsExecutable();
+    }
+    catch (e: unknown) {
+        window.showErrorMessage((e as Error).message);
+    }
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
     container.register<JavaLanguageClientService>(JavaLanguageClientService, { useClass: JavaLanguageClientService }, { lifecycle: Lifecycle.Singleton });
     container.register<KotlinLanguageClientService>(KotlinLanguageClientService, { useClass: KotlinLanguageClientService }, { lifecycle: Lifecycle.Singleton });

@@ -1,8 +1,9 @@
-import { BaseService } from "../BaseService";
+import { spawn } from "child_process";
+import { homedir } from "os";
 import { env as interpolateEnvVar } from "string-env-interpolation";
 import { workspace } from "vscode";
+import { BaseService } from "../BaseService";
 import process = require("process");
-import { homedir } from "os";
 
 export { IToolService };
 
@@ -32,6 +33,26 @@ abstract class IToolService extends BaseService {
         let variableDict = process.env;
         variableDict["HOMEDIR"] = homedir();
         return interpolateEnvVar(workspace.getConfiguration("android").get("sdkLocation"), variableDict);
+    }
+
+    public markAsExecutable(): Promise<void> {
+        return Promise.resolve(this.getExecutablePath()).then((executablePath) => {
+            new Promise<void>((res, rej) => {
+                let process = spawn("chmod", ["+x", executablePath], {
+                    cwd: workspace.workspaceFolders[0].uri.fsPath
+                });
+                process.on("close", (code) => {
+                    switch (code) {
+                        case 0:
+                            res();
+                            return;
+                        default:
+                            rej();
+                            return;
+                    }
+                });
+            })
+        });
     }
 }
 
