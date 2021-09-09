@@ -1,4 +1,5 @@
-import { resolve } from "path";
+import { spawnSync } from "child_process";
+import { resolve as path_resolve } from "path";
 import { inject, singleton } from "tsyringe";
 import { Disposable, ExtensionContext, workspace } from "vscode";
 import { LanguageClient, LanguageClientOptions, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
@@ -17,7 +18,15 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
     // @ts-ignore
     constructor(@inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService, private gradleService: GradleService) {
         super();
-        let startScriptPath = resolve(context.extensionPath, "kotlin-server", "bin", this.getExecName());
+        let startScriptPath = path_resolve(context.extensionPath, "kotlin-server", "bin", this.getExecName());
+        if (this.isOSUnixoid()) {
+            try {
+                spawnSync("chmod", ["+x", startScriptPath]);
+            }
+            catch (e: unknown) {
+                logService.error((e as Error));
+            }
+        }
         let clientOptions: LanguageClientOptions = {
             documentSelector: [
                 { language: 'kotlin', scheme: 'file' }
@@ -52,11 +61,19 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
     }
 
     private getExecName(): string {
-        switch (process.platform) {
-            case 'win32':
-                return "kotlin-language-server.bat";
-            default:
-                return "kotlin-language-server";
+        if (this.isOSUnixoid()) {
+            return "kotlin-language-server";
         }
+        else {
+            return "kotlin-language-server.bat";
+        }
+    }
+
+    private isOSUnixoid(): boolean {
+        let platform = process.platform;
+        return platform === "linux"
+            || platform === "darwin"
+            || platform === "freebsd"
+            || platform === "openbsd";
     }
 }
