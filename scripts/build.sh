@@ -31,6 +31,11 @@ fi
 # ./scripts/format.sh
 JAVA_HOME=`/usr/libexec/java_home -v 13` mvn package -DskipTests
 
+echo "Building kotlin server"
+cd kotlin-language-server
+./gradlew :server:installDist
+cd ../
+
 # Build vsix
 npm run-script vscode:build
 
