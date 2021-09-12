@@ -1,16 +1,16 @@
 /out
 /node_modules
-/target
-/dist/classpath
-/dist/linux
-/dist/mac
-/dist/windows
-/jdks
+java-language-server/target
+java-language-server/dist/classpath
+java-language-server/dist/linux
+java-language-server/dist/mac
+java-language-server/dist/windows
+java-language-server/jdks
 
-/dependency-reduced-pom.xml
-/classpath.txt
-/test-classpath.txt
-/docpath.txt
+java-language-server/dependency-reduced-pom.xml
+java-language-server/classpath.txt
+java-language-server/test-classpath.txt
+java-language-server/docpath.txt
 
 *.log
 *.log.*
