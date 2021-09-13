@@ -7,7 +7,7 @@
     "publisher": "AntonyDalmiere",
     "repository": {
         "type": "git",
-        "url": "https://github.com/georgewfraser/java-language-server"
+        "url": "https://github.com/AntonyDalmiere/android-support-vscode"
     },
     "license": "MIT",
     "engines": {
@@ -50,7 +50,18 @@
                 "aliases": [
                     "Java"
                 ],
-                "configuration": "./language-configuration.json"
+                "configuration": "./java.configuration.json"
+            },
+            {
+                "id": "kotlin",
+                "aliases": [
+                    "Kotlin"
+                ],
+                "extensions": [
+                    ".kt",
+                    ".kts"
+                ],
+                "configuration": "./kotlin.configuration.json"
             }
         ],
         "grammars": [
@@ -58,6 +69,11 @@
                 "language": "java",
                 "scopeName": "source.java",
                 "path": "./lib/java.tmLanguage.json"
+            },
+            {
+                "language": "kotlin",
+                "scopeName": "source.kotlin",
+                "path": "./lib/kotlin.tmLanguage.json"
             }
         ],
         "snippets": [
