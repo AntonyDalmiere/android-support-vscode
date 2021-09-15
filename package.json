@@ -25,7 +25,7 @@
     "activationEvents": [
         "workspaceContains:**/AndroidManifest.xml"
     ],
-    "main": "./out/lib/extension",
+    "main": "./dist/main.js",
     "contributes": {
         "taskDefinitions": [
             {
