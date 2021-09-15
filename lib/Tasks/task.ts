@@ -1,11 +1,12 @@
-import requireDir = require("require-dir");
 import { container } from "tsyringe";
 import { tasks } from "vscode";
 import { BaseTask } from "./BaseTask";
+import "./generateDebugApk";
+import './cleanProjectTask';
+import './generateReleaseApk';
+import './generateReleaseSignedApk';
 
 export { getAllTask, getAllTaskName, registerBuildTask };
-
-requireDir(".");
 
 
 async function getAllTask(): Promise<BaseTask[]> {
