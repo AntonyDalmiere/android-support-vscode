@@ -1,4 +1,4 @@
-/out
+/dist
 /node_modules
 java-language-server/target
 java-language-server/dist/classpath
@@ -12,9 +12,21 @@ java-language-server/classpath.txt
 java-language-server/test-classpath.txt
 java-language-server/docpath.txt
 
+kotlin-language-server/server/build
+kotlin-language-server/shared/build
+
 *.log
 *.log.*
 .idea
 *.iml
 *.vsix
 .DS_store
+.settings
+.classpath
+.project
+.factorypath
+.gradle
+.idea
+*.iml
+hs_err_*
+.vscode-test
