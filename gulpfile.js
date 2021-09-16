@@ -55,8 +55,8 @@ function buildKotlinLanguageServer() {
             cwd: 'kotlin-language-server'
         }
     );
-    gradleProcess.stdout.on("data", b => console.log(b.toString()));
-    gradleProcess.stderr.on("data", b => console.error(b.toString()));
+    gradleProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
+    gradleProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
 
     return gradleProcess;
 }
