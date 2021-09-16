@@ -96,25 +96,31 @@ function cleanJavaLanguageServer() {
 }
 
 function clean() {
-    return del("dist/**")
+    return del(["dist/**", "build.vsix"])
+}
+
+function package() {
+    let buildProcess = spawn(
+        "vsce",
+        ["package", "-o", "build.vsix"]
+    );
+    buildProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
+    buildProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
+    return buildProcess;
 }
 
 let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
 let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
-let build = gulp.parallel(kotlinLanguageServer, javaLanguageServer, bundleJs);
-
+let buildAssets = gulp.parallel(kotlinLanguageServer, javaLanguageServer, bundleJs);
+let build = gulp.series(buildAssets, package);
 
 exports.bundleJs = bundleJs;
 
-exports.copyKotlinLanguageServer = copyKotlinLanguageServer;
-exports.cleanKotlinLanguageServer = cleanKotlinLanguageServer;
-exports.buildKotlinLanguageServer = buildKotlinLanguageServer;
+
 exports.kotlinLanguageServer = kotlinLanguageServer;
 
-exports.buildJavaLanguageServer = buildJavaLanguageServer;
-exports.copyJavaLanguageServer = copyJavaLanguageServer;
-exports.cleanJavaLanguageServer = cleanJavaLanguageServer;
 exports.javaLanguageServer = javaLanguageServer;
 
+exports.buildAssets = buildAssets;
 exports.build = build;
 exports.clean = clean;
