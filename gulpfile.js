@@ -1,5 +1,9 @@
 const gulp = require('gulp');
 const webpack = require('webpack-stream');
+const del = require('del');
+const { spawn } = require('child_process');
+const path = require('path');
+const process = require('process');
 
 function bundleJs() {
     try {
@@ -36,5 +40,42 @@ function bundleJs() {
     }
 }
 
-exports.bundleJs = bundleJs;
+function buildKotlinLanguageServer() {
+    let processName;
+    if (process.platform == "win32") {
+        processName = "gradlew.bat";
+    }
+    else {
+        processName = "gradlew";
+    }
+    let gradleProcess = spawn(
+        path.resolve('kotlin-language-server', processName),
+        [":server:installDist"],
+        {
+            cwd: 'kotlin-language-server'
+        }
+    );
+    gradleProcess.stdout.on("data", b => console.log(b.toString()));
+    gradleProcess.stderr.on("data", b => console.error(b.toString()));
 
+    return gradleProcess;
+}
+
+function copyKotlinLanguageServer() {
+    return gulp.src('kotlin-language-server/server/build/**', {
+        base: './',
+    })
+        .pipe(gulp.dest('dist/kotlin-language-server'))
+}
+
+function cleanKotlinLanguageServer() {
+    return del(["kotlin-language-server/server/build/**"])
+}
+
+let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
+
+exports.bundleJs = bundleJs;
+exports.copyKotlinLanguageServer = copyKotlinLanguageServer;
+exports.cleanKotlinLanguageServer = cleanKotlinLanguageServer;
+exports.buildKotlinLanguageServer = buildKotlinLanguageServer;
+exports.kotlinLanguageServer = kotlinLanguageServer;
