@@ -95,8 +95,13 @@ function cleanJavaLanguageServer() {
     return del(["java-language-server/dist/classpath/**", "java-language-server/dist/linux/**", "java-language-server/dist/mac/**", "java-language-server/dist/windows/**"])
 }
 
+function clean() {
+    return del("dist/**")
+}
+
 let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
 let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
+let build = gulp.parallel(kotlinLanguageServer, javaLanguageServer, bundleJs);
 
 
 exports.bundleJs = bundleJs;
@@ -110,3 +115,6 @@ exports.buildJavaLanguageServer = buildJavaLanguageServer;
 exports.copyJavaLanguageServer = copyJavaLanguageServer;
 exports.cleanJavaLanguageServer = cleanJavaLanguageServer;
 exports.javaLanguageServer = javaLanguageServer;
+
+exports.build = build;
+exports.clean = clean;
