@@ -72,10 +72,41 @@ function cleanKotlinLanguageServer() {
     return del(["kotlin-language-server/server/build/**"])
 }
 
+function buildJavaLanguageServer() {
+    let buildProcess = spawn(
+        path.resolve("java-language-server", "scripts", "build.sh"),
+        {
+            cwd: "java-language-server"
+        }
+    );
+    buildProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
+    buildProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
+    return buildProcess;
+}
+
+function copyJavaLanguageServer() {
+    return gulp.src('java-language-server/dist/**', {
+        base: './',
+    })
+        .pipe(gulp.dest('dist/java-language-server'))
+}
+
+function cleanJavaLanguageServer() {
+    return del(["java-language-server/dist/classpath/**", "java-language-server/dist/linux/**", "java-language-server/dist/mac/**", "java-language-server/dist/windows/**"])
+}
+
 let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
+let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
+
 
 exports.bundleJs = bundleJs;
+
 exports.copyKotlinLanguageServer = copyKotlinLanguageServer;
 exports.cleanKotlinLanguageServer = cleanKotlinLanguageServer;
 exports.buildKotlinLanguageServer = buildKotlinLanguageServer;
 exports.kotlinLanguageServer = kotlinLanguageServer;
+
+exports.buildJavaLanguageServer = buildJavaLanguageServer;
+exports.copyJavaLanguageServer = copyJavaLanguageServer;
+exports.cleanJavaLanguageServer = cleanJavaLanguageServer;
+exports.javaLanguageServer = javaLanguageServer;
