@@ -37,20 +37,23 @@ class JavaLanguageClientService extends BaseService implements ILanguageClientSe
             revealOutputChannelOn: RevealOutputChannelOn.Never // never
         }
 
-        let launcherRelativePath = this.platformSpecificLangServer();
-        let launcherPath = [context.extensionPath].concat(launcherRelativePath);
-        let launcher = Path.resolve(...launcherPath);
-
         // Start the child java process
         let serverOptions: ServerOptions = {
-            command: launcher,
+            command: Path.join(this.launcherPath(context).dirPath, this.launcherPath(context).execPath),
             args: [],
-            options: { cwd: context.extensionPath }
+            options: { cwd: this.launcherPath(context).dirPath }
         }
 
         this.enableJavadocSymbols();
         // Create the language client and start the client.
         this.client = new LanguageClient('java', 'Java Language Server', serverOptions, clientOptions);
+    }
+
+    launcherPath(context: ExtensionContext): { dirPath: string; execPath: string; } {
+        return {
+            dirPath: Path.resolve(context.extensionPath, "dist", "java-language-server", "java-language-server", "dist"),
+            execPath: this.platformSpecificLangServer()
+        }
     }
 
     public async launchServer(): Promise<Disposable> {
@@ -137,16 +140,16 @@ class JavaLanguageClientService extends BaseService implements ILanguageClientSe
     }
 
 
-    private platformSpecificLangServer(): string[] {
+    private platformSpecificLangServer(): string {
         switch (process.platform) {
             case 'win32':
-                return ['dist', 'lang_server_windows.sh'];
+                return 'lang_server_windows.sh';
 
             case 'darwin':
-                return ['dist', 'lang_server_mac.sh'];
+                return 'lang_server_mac.sh';
 
             case 'linux':
-                return ['dist', 'lang_server_linux.sh'];
+                return 'lang_server_linux.sh';
         }
 
         throw `unsupported platform: ${process.platform}`;

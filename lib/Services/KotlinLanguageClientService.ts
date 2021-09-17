@@ -1,5 +1,5 @@
 import { spawnSync } from "child_process";
-import { resolve as path_resolve } from "path";
+import { resolve as path_resolve, join } from "path";
 import { inject, singleton } from "tsyringe";
 import { Disposable, ExtensionContext, workspace } from "vscode";
 import { LanguageClient, LanguageClientOptions, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
@@ -18,7 +18,7 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
     // @ts-ignore
     constructor(@inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService, private gradleService: GradleService) {
         super();
-        let startScriptPath = path_resolve(context.extensionPath, "kotlin-server", "bin", this.getExecName());
+        let startScriptPath = join(this.launcherPath(context).dirPath, this.launcherPath(context).execPath);
         if (this.isOSUnixoid()) {
             try {
                 spawnSync("chmod", ["+x", startScriptPath]);
@@ -50,6 +50,13 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
         };
 
         this.client = new LanguageClient('kotlin', 'Kotlin Language Server', serverOptions, clientOptions);
+    }
+
+    launcherPath(context: ExtensionContext): { dirPath: string; execPath: string; } {
+        return {
+            dirPath: path_resolve(context.extensionPath, "dist", "kotlin-language-server", "kotlin-language-server", "server", "build", "install", "server", "bin"),
+            execPath: this.getExecName()
+        }
     }
 
     public async launchServer(): Promise<Disposable> {
