@@ -63,7 +63,7 @@ function buildKotlinLanguageServer() {
 }
 
 function copyKotlinLanguageServer() {
-    return gulp.src('kotlin-language-server/server/build/**', {
+    return gulp.src('kotlin-language-server/server/build/install/server/**', {
         base: './',
     })
         .pipe(gulp.dest('dist/kotlin-language-server'))
