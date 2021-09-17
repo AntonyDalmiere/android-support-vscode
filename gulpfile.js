@@ -32,6 +32,7 @@ function bundleJs() {
             })).on("error", function (err) {
                 console.error(err);
                 this.emit('end');
+                process.exit(-1);
             })
             .pipe(gulp.dest('dist/'));
     }
