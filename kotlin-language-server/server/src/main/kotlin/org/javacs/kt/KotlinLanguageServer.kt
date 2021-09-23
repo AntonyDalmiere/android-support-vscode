@@ -114,7 +114,7 @@ class KotlinLanguageServer : LanguageServer, LanguageClientAware, Closeable {
                                         ?.let(::listOf)
                                         ?: listOf()
 
-                folders.forEachIndexed { i, folder ->
+                folders.forEachIndexed { _, folder ->
                     LOG.info("Adding workspace folder {}", folder.name)
 
                     val root = Paths.get(parseURI(folder.uri))
