@@ -25,7 +25,6 @@ import org.javacs.kt.util.TemporaryDirectory
 import org.javacs.kt.util.parseURI
 import org.javacs.kt.util.describeURI
 import org.javacs.kt.util.describeURIs
-import org.javacs.kt.commands.JAVA_TO_KOTLIN_COMMAND
 import org.jetbrains.kotlin.resolve.diagnostics.Diagnostics
 import java.net.URI
 import java.io.Closeable
@@ -85,23 +84,27 @@ class KotlinTextDocumentService(
         return Pair(compiled, offset)
     }
 
-    override fun codeAction(params: CodeActionParams): CompletableFuture<List<Either<Command, CodeAction>>> = async.compute {
-        val start = params.range.start
-        val end = params.range.end
-        val hasSelection = (end.character - start.character) != 0 || (end.line - start.line) != 0
-        if (hasSelection) {
-            listOf(
-                Either.forLeft<Command, CodeAction>(
-                    Command("Convert Java to Kotlin", JAVA_TO_KOTLIN_COMMAND, listOf(
-                        params.textDocument.uri,
-                        params.range
-                    ))
-                )
-            )
-        } else {
-            emptyList()
-        }
-    }
+    override fun codeAction(
+            params: CodeActionParams
+    ): CompletableFuture<List<Either<Command, CodeAction>>> =
+            async.compute {
+                // val start = params.range.start
+                // val end = params.range.end
+                // val hasSelection = (end.character - start.character) != 0 || (end.line -
+                // start.line) != 0
+                // if (hasSelection) {
+                //     listOf(
+                //         Either.forLeft<Command, CodeAction>(
+                //             Command("Convert Java to Kotlin", JAVA_TO_KOTLIN_COMMAND, listOf(
+                //                 params.textDocument.uri,
+                //                 params.range
+                //             ))
+                //         )
+                //     )
+                // } else {
+                emptyList()
+                // }
+            }
 
     override fun hover(position: HoverParams): CompletableFuture<Hover?> = async.compute {
         reportTime {
