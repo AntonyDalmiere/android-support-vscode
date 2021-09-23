@@ -68,12 +68,12 @@
             {
                 "language": "java",
                 "scopeName": "source.java",
-                "path": "./lib/java.tmLanguage.json"
+                "path": "./java.tmLanguage.json"
             },
             {
                 "language": "kotlin",
                 "scopeName": "source.kotlin",
-                "path": "./lib/kotlin.tmLanguage.json"
+                "path": "./kotlin.tmLanguage.json"
             }
         ],
         "snippets": [

@@ -9,4 +9,6 @@
 !snippets
 !java.configuration.json
 !kotlin.configuration.json
+!kotlin.tmLanguage.json
+!java.tmLanguage.json
 !dist
