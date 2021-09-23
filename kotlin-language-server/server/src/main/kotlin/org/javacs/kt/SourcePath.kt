@@ -9,7 +9,6 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.javacs.kt.compiler.CompilationKind
 import org.javacs.kt.index.SymbolIndex
-import org.javacs.kt.progress.Progress
 import org.javacs.kt.util.AsyncExecutor
 import org.javacs.kt.util.describeURI
 import org.javacs.kt.util.fileExtension
@@ -37,12 +36,6 @@ class SourcePath(
     var beforeCompileCallback: () -> Unit = {}
 
     var timestampLastClasspathUpdate: Instant? = null
-
-    var progressFactory: Progress.Factory = Progress.Factory.None
-        set(factory: Progress.Factory) {
-            field = factory
-            index.progressFactory = factory
-        }
 
     private inner class SourceFile(
             val uri: URI,

@@ -12,8 +12,6 @@ import org.eclipse.lsp4j.services.LanguageClientAware
 import org.eclipse.lsp4j.services.LanguageServer
 import org.javacs.kt.externalsources.ClassPathSourceJarProvider
 import org.javacs.kt.externalsources.JarClassContentProvider
-import org.javacs.kt.progress.LanguageClientProgress
-import org.javacs.kt.progress.Progress
 import org.javacs.kt.semantictokens.semanticTokensLegend
 import org.javacs.kt.util.AsyncExecutor
 import org.javacs.kt.util.TemporaryDirectory
@@ -52,11 +50,6 @@ class KotlinLanguageServer : LanguageServer, LanguageClientAware, Closeable {
     private lateinit var client: LanguageClient
 
     private val async = AsyncExecutor()
-    private var progressFactory: Progress.Factory = Progress.Factory.None
-        set(factory: Progress.Factory) {
-            field = factory
-            sourcePath.progressFactory = factory
-        }
 
     companion object {
         val VERSION: String? = System.getProperty("kotlinLanguageServer.version")
@@ -109,10 +102,6 @@ class KotlinLanguageServer : LanguageServer, LanguageClientAware, Closeable {
                         clientCapabilities?.textDocument?.completion?.completionItem?.snippetSupport
                                 ?: false
 
-                if (clientCapabilities?.window?.workDoneProgress ?: false) {
-                    progressFactory = LanguageClientProgress.Factory(client)
-                }
-
                 @Suppress("DEPRECATION")
                 val folders =
                         params.workspaceFolders?.takeIf { it.isNotEmpty() }
@@ -125,24 +114,14 @@ class KotlinLanguageServer : LanguageServer, LanguageClientAware, Closeable {
                                         ?.let(::listOf)
                                         ?: listOf()
 
-                val progress =
-                        params.workDoneToken?.let {
-                            LanguageClientProgress("Workspace folders", it, client)
-                        }
-
                 folders.forEachIndexed { i, folder ->
                     LOG.info("Adding workspace folder {}", folder.name)
-                    val progressPrefix = "[${i + 1}/${folders.size}] ${folder.name}"
-                    val progressPercent = (100 * i) / folders.size
 
-                    progress?.update("$progressPrefix: Updating source path", progressPercent)
                     val root = Paths.get(parseURI(folder.uri))
                     sourceFiles.addWorkspaceRoot(root)
 
-                    progress?.update("$progressPrefix: Updating class path", progressPercent)
                     val refreshed = classPath.addWorkspaceRoot(root)
                     if (refreshed) {
-                        progress?.update("$progressPrefix: Refreshing source path", progressPercent)
                         sourcePath.refresh()
                     }
                 }

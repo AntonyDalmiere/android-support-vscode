@@ -1,7 +1,6 @@
 package org.javacs.kt.index
 
 import org.javacs.kt.LOG
-import org.javacs.kt.progress.Progress
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
@@ -46,8 +45,6 @@ private object FqNames : Table() {
 class SymbolIndex {
     private val db = Database.connect("jdbc:h2:mem:symbolindex;DB_CLOSE_DELAY=-1", "org.h2.Driver")
 
-    var progressFactory: Progress.Factory = Progress.Factory.None
-
     init {
         transaction(db) { SchemaUtils.create(Symbols, FqNames) }
     }
@@ -56,59 +53,52 @@ class SymbolIndex {
     fun refresh(module: ModuleDescriptor) {
         val started = System.currentTimeMillis()
         LOG.info("Updating symbol index...")
+        try {
+            // TODO: Incremental updates
+            transaction(db) {
+                Symbols.deleteAll()
 
-        progressFactory.create("Indexing").thenApply { progress ->
-            try {
-                // TODO: Incremental updates
-                transaction(db) {
-                    Symbols.deleteAll()
-
-                    for (descriptor in allDescriptors(module)) {
-                        val descriptorFqn = descriptor.fqNameSafe
-                        val extensionReceiverFqn =
-                                descriptor.accept(ExtractSymbolExtensionReceiverType, Unit)
-                                        ?.takeIf { !it.isRoot }
-
-                        if (canStoreFqName(descriptorFqn) &&
-                                        (extensionReceiverFqn?.let { canStoreFqName(it) } ?: true)
-                        ) {
-                            for (fqn in
-                                    listOf(descriptorFqn, extensionReceiverFqn).filterNotNull()) {
-                                FqNames.replace {
-                                    it[fqName] = fqn.toString()
-                                    it[shortName] = fqn.shortName().toString()
-                                }
+                for (descriptor in allDescriptors(module)) {
+                    val descriptorFqn = descriptor.fqNameSafe
+                    val extensionReceiverFqn =
+                            descriptor.accept(ExtractSymbolExtensionReceiverType, Unit)?.takeIf {
+                                !it.isRoot
                             }
 
-                            Symbols.replace {
-                                it[fqName] = descriptorFqn.toString()
-                                it[kind] = descriptor.accept(ExtractSymbolKind, Unit).rawValue
-                                it[visibility] =
-                                        descriptor.accept(ExtractSymbolVisibility, Unit).rawValue
-                                it[extensionReceiverType] = extensionReceiverFqn?.toString()
+                    if (canStoreFqName(descriptorFqn) &&
+                                    (extensionReceiverFqn?.let { canStoreFqName(it) } ?: true)
+                    ) {
+                        for (fqn in listOf(descriptorFqn, extensionReceiverFqn).filterNotNull()) {
+                            FqNames.replace {
+                                it[fqName] = fqn.toString()
+                                it[shortName] = fqn.shortName().toString()
                             }
-                        } else {
-                            LOG.warn(
-                                    "Excluding symbol {} from index since its name is too long",
-                                    descriptorFqn.toString()
-                            )
                         }
+
+                        Symbols.replace {
+                            it[fqName] = descriptorFqn.toString()
+                            it[kind] = descriptor.accept(ExtractSymbolKind, Unit).rawValue
+                            it[visibility] =
+                                    descriptor.accept(ExtractSymbolVisibility, Unit).rawValue
+                            it[extensionReceiverType] = extensionReceiverFqn?.toString()
+                        }
+                    } else {
+                        LOG.warn(
+                                "Excluding symbol {} from index since its name is too long",
+                                descriptorFqn.toString()
+                        )
                     }
-
-                    val finished = System.currentTimeMillis()
-                    val count =
-                            Symbols.slice(Symbols.fqName.count()).selectAll().first()[
-                                    Symbols.fqName.count()]
-                    LOG.info(
-                            "Updated symbol index in ${finished - started} ms! (${count} symbol(s))"
-                    )
                 }
-            } catch (e: Exception) {
-                LOG.error("Error while updating symbol index")
-                LOG.printStackTrace(e)
-            }
 
-            progress.close()
+                val finished = System.currentTimeMillis()
+                val count =
+                        Symbols.slice(Symbols.fqName.count()).selectAll().first()[
+                                Symbols.fqName.count()]
+                LOG.info("Updated symbol index in ${finished - started} ms! (${count} symbol(s))")
+            }
+        } catch (e: Exception) {
+            LOG.error("Error while updating symbol index")
+            LOG.printStackTrace(e)
         }
     }
 
