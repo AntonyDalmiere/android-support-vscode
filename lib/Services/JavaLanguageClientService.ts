@@ -1,5 +1,5 @@
 import * as Path from "path";
-import { inject, singleton } from "tsyringe";
+import { inject, Lifecycle, registry, singleton } from "tsyringe";
 import { ConfigurationChangeEvent, Disposable, ExtensionContext, IndentAction, languages, Position, Range, TextDocument, window, workspace } from 'vscode';
 import { LanguageClient, LanguageClientOptions, NotificationType, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
 import { ProgressService } from "./ProgressService";
@@ -12,7 +12,10 @@ import { ILanguageClientService } from "./ILanguageClientService";
 import 'source-map-support/register';
 
 export { JavaLanguageClientService };
-
+@registry([
+    { token: JavaLanguageClientService, useClass: JavaLanguageClientService, options: { lifecycle: Lifecycle.Singleton } },
+    { token: "ILanguageClientService", useToken: JavaLanguageClientService }
+])
 @singleton()
 class JavaLanguageClientService extends BaseService implements ILanguageClientService {
     private client: LanguageClient;
@@ -71,7 +74,7 @@ class JavaLanguageClientService extends BaseService implements ILanguageClientSe
         try {
             this.logService.appendLine("Client ready");
             this.client.onNotification(new NotificationType('java/reportProgress'), () => {
-                this.progressController.endProgress();
+                this.progressController.endProgress(this);
             });
             this.client.onNotification(new NotificationType('java/colors'), (p: SemanticColors) => { this.cacheSemanticColors(p) });
             this.context.subscriptions.push(window.onDidChangeVisibleTextEditors(() => { this.applySemanticColors() }));

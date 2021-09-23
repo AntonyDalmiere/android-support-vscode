@@ -1,8 +1,8 @@
 import { spawnSync } from "child_process";
 import { resolve as path_resolve, join } from "path";
-import { inject, singleton } from "tsyringe";
+import { inject, Lifecycle, registry, singleton } from "tsyringe";
 import { Disposable, ExtensionContext, workspace } from "vscode";
-import { LanguageClient, LanguageClientOptions, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
+import { LanguageClient, LanguageClientOptions, NotificationType, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
 import { BaseService } from "./BaseService";
 import { FileListenerService } from "./FileListenerService";
 import { ILanguageClientService } from "./ILanguageClientService";
@@ -12,6 +12,10 @@ import { GradleService } from "./Tools/GradleService";
 
 export { KotlinLanguageClientService };
 
+@registry([
+    { token: KotlinLanguageClientService, useClass: KotlinLanguageClientService, options: { lifecycle: Lifecycle.Singleton } },
+    { token: "ILanguageClientService", useToken: KotlinLanguageClientService }
+])
 @singleton()
 class KotlinLanguageClientService extends BaseService implements ILanguageClientService {
     private client: LanguageClient;
@@ -68,6 +72,9 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
 
     private async onClientReady(): Promise<void> {
         try {
+            this.client.onNotification(new NotificationType('kotlin/reportProgress'), () => {
+                this.progressController.endProgress(this);
+            });
             this.client.sendRequest("kotlin/getNewClasspath", JSON.stringify(await this.gradleService.getNewClasspath(this.progressController)))
         }
         catch (e) {

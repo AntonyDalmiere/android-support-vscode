@@ -6,14 +6,13 @@ import { container, Lifecycle } from "tsyringe";
 import { commands, ExtensionContext, tasks, window } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/Tools/GradleService";
-import { JavaLanguageClientService } from "./Services/JavaLanguageClientService";
 import { LogService } from "./Services/LogService";
 import { ProgressService } from "./Services/ProgressService";
 import { registerBuildTask } from "./Tasks/task";
 import { ApksignerService } from "./Services/Tools/ApksignerService";
 import { ILanguageClientService } from "./Services/ILanguageClientService";
-import { KotlinLanguageClientService } from "./Services/KotlinLanguageClientService";
-
+import "./Services/JavaLanguageClientService";
+import "./Services/KotlinLanguageClientService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -36,8 +35,7 @@ export async function activate(context: ExtensionContext) {
         window.showErrorMessage((e as Error).message);
     }
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
-    container.register<JavaLanguageClientService>(JavaLanguageClientService, { useClass: JavaLanguageClientService }, { lifecycle: Lifecycle.Singleton });
-    container.register<KotlinLanguageClientService>(KotlinLanguageClientService, { useClass: KotlinLanguageClientService }, { lifecycle: Lifecycle.Singleton });
+
 
     commands.executeCommand('setContext', 'android.enabled', true);
 
@@ -45,17 +43,16 @@ export async function activate(context: ExtensionContext) {
 
     registerBuildTask();
 
-    let javaLanguageClientService: ILanguageClientService = container.resolve(JavaLanguageClientService);
-    let kotlinLanguageClientService: ILanguageClientService = container.resolve(KotlinLanguageClientService);
+    let languageServices: Array<ILanguageClientService> = container.resolveAll<ILanguageClientService>("ILanguageClientService");
 
 
-    let disposableLanguageServer1 = await javaLanguageClientService.launchServer();
-    let disposableLanguageServer2 = await kotlinLanguageClientService.launchServer();
+    languageServices.forEach((languageService: ILanguageClientService) => {
+        languageService.launchServer().then(function (disposable) {
+            context.subscriptions.push(disposable)
+        });
+    })
 
     logService.appendLine('Activated Android client.');
-    // Options to control the language client
-    context.subscriptions.push(disposableLanguageServer1);
-    context.subscriptions.push(disposableLanguageServer2);
 
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".builddebugapk", async () => { tasks.executeTask(await container.resolve("GenerateDebugApkTask")) }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildreleaseapk", async () => { tasks.executeTask(await container.resolve("GenerateReleaseApkTask")) }));
