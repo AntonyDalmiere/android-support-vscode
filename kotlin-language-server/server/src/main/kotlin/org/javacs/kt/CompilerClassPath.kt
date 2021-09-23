@@ -1,24 +1,23 @@
 package org.javacs.kt
 
-import org.javacs.kt.classpath.ClassPathEntry
-import org.javacs.kt.classpath.defaultClassPathResolver
-import org.javacs.kt.compiler.Compiler
-import org.javacs.kt.util.AsyncExecutor
 import java.io.Closeable
 import java.nio.file.FileSystems
 import java.nio.file.Path
+import org.javacs.kt.classpath.ClassPathEntry
+import org.javacs.kt.compiler.Compiler
+import org.javacs.kt.util.AsyncExecutor
 
 /**
- * Manages the class path (compiled JARs, etc), the Java source path
- * and the compiler. Note that Kotlin sources are stored in SourcePath.
+ * Manages the class path (compiled JARs, etc), the Java source path and the compiler. Note that
+ * Kotlin sources are stored in SourcePath.
  */
 class CompilerClassPath(private val config: CompilerConfiguration) : Closeable {
     private val workspaceRoots = mutableSetOf<Path>()
     private val javaSourcePath = mutableSetOf<Path>()
-    private val buildScriptClassPath = mutableSetOf<Path>()
     val classPath = mutableSetOf<ClassPathEntry>()
 
-    var compiler = Compiler(javaSourcePath, classPath.map { it.compiledJar }.toSet(), buildScriptClassPath)
+    var compiler =
+            Compiler(javaSourcePath, classPath.map { it.compiledJar }.toSet(), mutableSetOf<Path>())
         private set
 
     private val async = AsyncExecutor()
@@ -29,36 +28,17 @@ class CompilerClassPath(private val config: CompilerConfiguration) : Closeable {
 
     /** Updates and possibly reinstantiates the compiler using new paths. */
     private fun refresh(
-        updateClassPath: Boolean = true,
-        updateBuildScriptClassPath: Boolean = true,
-        updateJavaSourcePath: Boolean = true
+            updateClassPath: List<ClassPathEntry> = listOf(),
+            updateJavaSourcePath: Boolean = true
     ): Boolean {
         // TODO: Fetch class path and build script class path concurrently (and asynchronously)
-        val resolver = defaultClassPathResolver(workspaceRoots)
         var refreshCompiler = updateJavaSourcePath
 
-        if (updateClassPath) {
-            val newClassPath = resolver.classpathOrEmpty
-            if (newClassPath != classPath) {
+        if (!updateClassPath.isEmpty()) {
+            if (updateClassPath != classPath) {
                 synchronized(classPath) {
-                    syncPaths(classPath, newClassPath, "class path") { it.compiledJar }
+                    syncPaths(classPath, updateClassPath.toSet(), "class path") { it.compiledJar }
                 }
-                refreshCompiler = true
-            }
-
-            async.compute {
-                val newClassPathWithSources = resolver.classpathWithSources
-                synchronized(classPath) {
-                    syncPaths(classPath, newClassPathWithSources, "class path with sources") { it.compiledJar }
-                }
-            }
-        }
-
-        if (updateBuildScriptClassPath) {
-            LOG.info("Update build script path")
-            val newBuildScriptClassPath = resolver.buildScriptClasspathOrEmpty
-            if (newBuildScriptClassPath != buildScriptClassPath) {
-                syncPaths(buildScriptClassPath, newBuildScriptClassPath, "build script class path") { it }
                 refreshCompiler = true
             }
         }
@@ -66,7 +46,7 @@ class CompilerClassPath(private val config: CompilerConfiguration) : Closeable {
         if (refreshCompiler) {
             LOG.info("Reinstantiating compiler")
             compiler.close()
-            compiler = Compiler(javaSourcePath, classPath.map { it.compiledJar }.toSet(), buildScriptClassPath)
+            compiler = Compiler(javaSourcePath, classPath.map { it.compiledJar }.toSet())
             updateCompilerConfiguration()
         }
 
@@ -122,10 +102,9 @@ class CompilerClassPath(private val config: CompilerConfiguration) : Closeable {
     }
 
     fun changedOnDisk(file: Path): Boolean {
-        val buildScript = isBuildScript(file)
         val javaSource = isJavaSource(file)
-        if (buildScript || javaSource) {
-            return refresh(updateClassPath = buildScript, updateBuildScriptClassPath = false, updateJavaSourcePath = javaSource)
+        if (javaSource) {
+            return refresh(updateJavaSourcePath = javaSource)
         } else {
             return false
         }
@@ -133,19 +112,28 @@ class CompilerClassPath(private val config: CompilerConfiguration) : Closeable {
 
     private fun isJavaSource(file: Path): Boolean = file.fileName.toString().endsWith(".java")
 
-    private fun isBuildScript(file: Path): Boolean = file.fileName.toString().let { it == "pom.xml" || it == "build.gradle" || it == "build.gradle.kts" }
-
     override fun close() {
         compiler.close()
+    }
+
+    public fun changeClasspath(newClasspath: Array<Path>): Boolean {
+
+        val res =
+                refresh(
+                        updateClassPath = newClasspath.map { t -> ClassPathEntry(t, null) },
+                        updateJavaSourcePath = false
+                )
+
+        return res
     }
 }
 
 private fun findJavaSourceFiles(root: Path): Set<Path> {
     val sourceMatcher = FileSystems.getDefault().getPathMatcher("glob:*.java")
     return SourceExclusions(root)
-        .walkIncluded()
-        .filter { sourceMatcher.matches(it.fileName) }
-        .toSet()
+            .walkIncluded()
+            .filter { sourceMatcher.matches(it.fileName) }
+            .toSet()
 }
 
 private fun logAdded(sources: Collection<Path>, name: String) {

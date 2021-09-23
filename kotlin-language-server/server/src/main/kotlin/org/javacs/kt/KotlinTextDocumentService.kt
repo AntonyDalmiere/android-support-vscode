@@ -1,5 +1,10 @@
 package org.javacs.kt
 
+import java.io.Closeable
+import java.net.URI
+import java.nio.file.Path
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import org.eclipse.lsp4j.*
 import org.eclipse.lsp4j.jsonrpc.messages.Either
 import org.eclipse.lsp4j.services.LanguageClient
@@ -7,38 +12,31 @@ import org.eclipse.lsp4j.services.TextDocumentService
 import org.javacs.kt.completion.*
 import org.javacs.kt.definition.goToDefinition
 import org.javacs.kt.diagnostic.convertDiagnostic
-import org.javacs.kt.externalsources.JarClassContentProvider
 import org.javacs.kt.formatting.formatKotlinCode
 import org.javacs.kt.hover.hoverAt
-import org.javacs.kt.position.offset
 import org.javacs.kt.position.extractRange
+import org.javacs.kt.position.offset
 import org.javacs.kt.position.position
 import org.javacs.kt.references.findReferences
 import org.javacs.kt.semantictokens.encodedSemanticTokens
 import org.javacs.kt.signaturehelp.fetchSignatureHelpAt
 import org.javacs.kt.symbols.documentSymbols
-import org.javacs.kt.util.noResult
 import org.javacs.kt.util.AsyncExecutor
 import org.javacs.kt.util.Debouncer
-import org.javacs.kt.util.filePath
 import org.javacs.kt.util.TemporaryDirectory
-import org.javacs.kt.util.parseURI
 import org.javacs.kt.util.describeURI
 import org.javacs.kt.util.describeURIs
+import org.javacs.kt.util.filePath
+import org.javacs.kt.util.noResult
+import org.javacs.kt.util.parseURI
 import org.jetbrains.kotlin.resolve.diagnostics.Diagnostics
-import java.net.URI
-import java.io.Closeable
-import java.nio.file.Path
-import java.nio.file.Paths
-import java.time.Duration
-import java.util.concurrent.CompletableFuture
 
 class KotlinTextDocumentService(
-    private val sf: SourceFiles,
-    private val sp: SourcePath,
-    private val config: Configuration,
-    private val tempDirectory: TemporaryDirectory,
-    private val uriContentProvider: URIContentProvider
+        private val sf: SourceFiles,
+        private val sp: SourcePath,
+        private val config: Configuration,
+        private val tempDirectory: TemporaryDirectory,
+        private val uriContentProvider: URIContentProvider
 ) : TextDocumentService, Closeable {
     private lateinit var client: LanguageClient
     private val async = AsyncExecutor()
@@ -49,7 +47,9 @@ class KotlinTextDocumentService(
 
     var lintRecompilationCallback: () -> Unit
         get() = sp.beforeCompileCallback
-        set(callback) { sp.beforeCompileCallback = callback }
+        set(callback) {
+            sp.beforeCompileCallback = callback
+        }
 
     private val TextDocumentItem.filePath: Path?
         get() = parseURI(uri).filePath
@@ -68,19 +68,26 @@ class KotlinTextDocumentService(
     }
 
     private enum class Recompile {
-        ALWAYS, AFTER_DOT, NEVER
+        ALWAYS,
+        AFTER_DOT,
+        NEVER
     }
 
-    private fun recover(position: TextDocumentPositionParams, recompile: Recompile): Pair<CompiledFile, Int> {
+    private fun recover(
+            position: TextDocumentPositionParams,
+            recompile: Recompile
+    ): Pair<CompiledFile, Int> {
         val uri = parseURI(position.textDocument.uri)
         val content = sp.content(uri)
         val offset = offset(content, position.position.line, position.position.character)
-        val shouldRecompile = when (recompile) {
-            Recompile.ALWAYS -> true
-            Recompile.AFTER_DOT -> offset > 0 && content[offset - 1] == '.'
-            Recompile.NEVER -> false
-        }
-        val compiled = if (shouldRecompile) sp.currentVersion(uri) else sp.latestCompiledVersion(uri)
+        val shouldRecompile =
+                when (recompile) {
+                    Recompile.ALWAYS -> true
+                    Recompile.AFTER_DOT -> offset > 0 && content[offset - 1] == '.'
+                    Recompile.NEVER -> false
+                }
+        val compiled =
+                if (shouldRecompile) sp.currentVersion(uri) else sp.latestCompiledVersion(uri)
         return Pair(compiled, offset)
     }
 
@@ -106,42 +113,60 @@ class KotlinTextDocumentService(
                 // }
             }
 
-    override fun hover(position: HoverParams): CompletableFuture<Hover?> = async.compute {
-        reportTime {
-            LOG.info("Hovering at {}", describePosition(position))
+    override fun hover(position: HoverParams): CompletableFuture<Hover?> =
+            async.compute {
+                reportTime {
+                    LOG.info("Hovering at {}", describePosition(position))
 
-            val (file, cursor) = recover(position, Recompile.NEVER)
-            hoverAt(file, cursor) ?: noResult("No hover found at ${describePosition(position)}", null)
-        }
-    }
+                    val (file, cursor) = recover(position, Recompile.NEVER)
+                    hoverAt(file, cursor)
+                            ?: noResult("No hover found at ${describePosition(position)}", null)
+                }
+            }
 
-    override fun documentHighlight(position: DocumentHighlightParams): CompletableFuture<List<DocumentHighlight>> {
+    override fun documentHighlight(
+            position: DocumentHighlightParams
+    ): CompletableFuture<List<DocumentHighlight>> {
         TODO("not implemented")
     }
 
-    override fun onTypeFormatting(params: DocumentOnTypeFormattingParams): CompletableFuture<List<TextEdit>> {
+    override fun onTypeFormatting(
+            params: DocumentOnTypeFormattingParams
+    ): CompletableFuture<List<TextEdit>> {
         TODO("not implemented")
     }
 
-    override fun definition(position: DefinitionParams): CompletableFuture<Either<List<Location>, List<LocationLink>>> = async.compute {
-        reportTime {
-            LOG.info("Go-to-definition at {}", describePosition(position))
+    override fun definition(
+            position: DefinitionParams
+    ): CompletableFuture<Either<List<Location>, List<LocationLink>>> =
+            async.compute {
+                reportTime {
+                    LOG.info("Go-to-definition at {}", describePosition(position))
 
-            val (file, cursor) = recover(position, Recompile.NEVER)
-            goToDefinition(file, cursor, uriContentProvider.jarClassContentProvider, tempDirectory, config.externalSources)
-                ?.let(::listOf)
-                ?.let { Either.forLeft<List<Location>, List<LocationLink>>(it) }
-                ?: noResult("Couldn't find definition at ${describePosition(position)}", Either.forLeft(emptyList()))
-        }
-    }
+                    val (file, cursor) = recover(position, Recompile.NEVER)
+                    goToDefinition(
+                            file,
+                            cursor,
+                            uriContentProvider.jarClassContentProvider,
+                            tempDirectory,
+                            config.externalSources
+                    )
+                            ?.let(::listOf)
+                            ?.let { Either.forLeft<List<Location>, List<LocationLink>>(it) }
+                            ?: noResult(
+                                    "Couldn't find definition at ${describePosition(position)}",
+                                    Either.forLeft(emptyList())
+                            )
+                }
+            }
 
-    override fun rangeFormatting(params: DocumentRangeFormattingParams): CompletableFuture<List<TextEdit>> = async.compute {
-        val code = extractRange(params.textDocument.content, params.range)
-        listOf(TextEdit(
-            params.range,
-            formatKotlinCode(code, params.options)
-        ))
-    }
+    override fun rangeFormatting(
+            params: DocumentRangeFormattingParams
+    ): CompletableFuture<List<TextEdit>> =
+            async.compute {
+                val code = extractRange(params.textDocument.content, params.range)
+                listOf(TextEdit(params.range, formatKotlinCode(code, params.options)))
+            }
 
     override fun codeLens(params: CodeLensParams): CompletableFuture<List<CodeLens>> {
         TODO("not implemented")
@@ -151,32 +176,42 @@ class KotlinTextDocumentService(
         TODO("not implemented")
     }
 
-    override fun completion(position: CompletionParams) = async.compute {
-        reportTime {
-            LOG.info("Completing at {}", describePosition(position))
+    override fun completion(position: CompletionParams) =
+            async.compute {
+                reportTime {
+                    LOG.info("Completing at {}", describePosition(position))
 
-            val (file, cursor) = recover(position, Recompile.NEVER) // TODO: Investigate when to recompile
-            val completions = completions(file, cursor, sp.index, config.completion)
-            LOG.info("Found {} items", completions.items.size)
+                    val (file, cursor) =
+                            recover(
+                                    position,
+                                    Recompile.NEVER
+                            ) // TODO: Investigate when to recompile
+                    val completions = completions(file, cursor, sp.index, config.completion)
+                    LOG.info("Found {} items", completions.items.size)
 
-            Either.forRight<List<CompletionItem>, CompletionList>(completions)
-        }
-    }
+                    Either.forRight<List<CompletionItem>, CompletionList>(completions)
+                }
+            }
 
-    override fun resolveCompletionItem(unresolved: CompletionItem): CompletableFuture<CompletionItem> {
+    override fun resolveCompletionItem(
+            unresolved: CompletionItem
+    ): CompletableFuture<CompletionItem> {
         TODO("not implemented")
     }
 
-    override fun documentSymbol(params: DocumentSymbolParams): CompletableFuture<List<Either<SymbolInformation, DocumentSymbol>>> = async.compute {
-        LOG.info("Find symbols in {}", describeURI(params.textDocument.uri))
+    override fun documentSymbol(
+            params: DocumentSymbolParams
+    ): CompletableFuture<List<Either<SymbolInformation, DocumentSymbol>>> =
+            async.compute {
+                LOG.info("Find symbols in {}", describeURI(params.textDocument.uri))
 
-        reportTime {
-            val uri = parseURI(params.textDocument.uri)
-            val parsed = sp.parsedFile(uri)
+                reportTime {
+                    val uri = parseURI(params.textDocument.uri)
+                    val parsed = sp.parsedFile(uri)
 
-            documentSymbols(parsed)
-        }
-    }
+                    documentSymbols(parsed)
+                }
+            }
 
     override fun didOpen(params: DidOpenTextDocumentParams) {
         val uri = parseURI(params.textDocument.uri)
@@ -190,14 +225,19 @@ class KotlinTextDocumentService(
         lintNow(uri)
     }
 
-    override fun signatureHelp(position: SignatureHelpParams): CompletableFuture<SignatureHelp?> = async.compute {
-        reportTime {
-            LOG.info("Signature help at {}", describePosition(position))
+    override fun signatureHelp(position: SignatureHelpParams): CompletableFuture<SignatureHelp?> =
+            async.compute {
+                reportTime {
+                    LOG.info("Signature help at {}", describePosition(position))
 
-            val (file, cursor) = recover(position, Recompile.NEVER)
-            fetchSignatureHelpAt(file, cursor) ?: noResult("No function call around ${describePosition(position)}", null)
-        }
-    }
+                    val (file, cursor) = recover(position, Recompile.NEVER)
+                    fetchSignatureHelpAt(file, cursor)
+                            ?: noResult(
+                                    "No function call around ${describePosition(position)}",
+                                    null
+                            )
+                }
+            }
 
     override fun didClose(params: DidCloseTextDocumentParams) {
         val uri = parseURI(params.textDocument.uri)
@@ -205,14 +245,17 @@ class KotlinTextDocumentService(
         clearDiagnostics(uri)
     }
 
-    override fun formatting(params: DocumentFormattingParams): CompletableFuture<List<TextEdit>> = async.compute {
-        val code = params.textDocument.content
-        LOG.info("Formatting {}", describeURI(params.textDocument.uri))
-        listOf(TextEdit(
-            Range(Position(0, 0), position(code, code.length)),
-            formatKotlinCode(code, params.options)
-        ))
-    }
+    override fun formatting(params: DocumentFormattingParams): CompletableFuture<List<TextEdit>> =
+            async.compute {
+                val code = params.textDocument.content
+                LOG.info("Formatting {}", describeURI(params.textDocument.uri))
+                listOf(
+                        TextEdit(
+                                Range(Position(0, 0), position(code, code.length)),
+                                formatKotlinCode(code, params.options)
+                        )
+                )
+            }
 
     override fun didChange(params: DidChangeTextDocumentParams) {
         val uri = parseURI(params.textDocument.uri)
@@ -220,42 +263,45 @@ class KotlinTextDocumentService(
         lintLater(uri)
     }
 
-    override fun references(position: ReferenceParams) = async.compute {
-        position.textDocument.filePath
-            ?.let { file ->
-                val content = sp.content(parseURI(position.textDocument.uri))
-                val offset = offset(content, position.position.line, position.position.character)
-                findReferences(file, offset, sp)
+    override fun references(position: ReferenceParams) =
+            async.compute {
+                position.textDocument.filePath?.let { file ->
+                    val content = sp.content(parseURI(position.textDocument.uri))
+                    val offset =
+                            offset(content, position.position.line, position.position.character)
+                    findReferences(file, offset, sp)
+                }
             }
-    }
 
-    override fun semanticTokensFull(params: SemanticTokensParams) = async.compute {
-        LOG.info("Full semantic tokens in {}", describeURI(params.textDocument.uri))
+    override fun semanticTokensFull(params: SemanticTokensParams) =
+            async.compute {
+                LOG.info("Full semantic tokens in {}", describeURI(params.textDocument.uri))
 
-        reportTime {
-            val uri = parseURI(params.textDocument.uri)
-            val file = sp.currentVersion(uri)
+                reportTime {
+                    val uri = parseURI(params.textDocument.uri)
+                    val file = sp.currentVersion(uri)
 
-            val tokens = encodedSemanticTokens(file)
-            LOG.info("Found {} tokens", tokens.size)
+                    val tokens = encodedSemanticTokens(file)
+                    LOG.info("Found {} tokens", tokens.size)
 
-            SemanticTokens(tokens)
-        }
-    }
+                    SemanticTokens(tokens)
+                }
+            }
 
-    override fun semanticTokensRange(params: SemanticTokensRangeParams) = async.compute {
-        LOG.info("Ranged semantic tokens in {}", describeURI(params.textDocument.uri))
+    override fun semanticTokensRange(params: SemanticTokensRangeParams) =
+            async.compute {
+                LOG.info("Ranged semantic tokens in {}", describeURI(params.textDocument.uri))
 
-        reportTime {
-            val uri = parseURI(params.textDocument.uri)
-            val file = sp.currentVersion(uri)
+                reportTime {
+                    val uri = parseURI(params.textDocument.uri)
+                    val file = sp.currentVersion(uri)
 
-            val tokens = encodedSemanticTokens(file, params.range)
-            LOG.info("Found {} tokens", tokens.size)
+                    val tokens = encodedSemanticTokens(file, params.range)
+                    LOG.info("Found {} tokens", tokens.size)
 
-            SemanticTokens(tokens)
-        }
-    }
+                    SemanticTokens(tokens)
+                }
+            }
 
     override fun resolveCodeLens(unresolved: CodeLens): CompletableFuture<CodeLens> {
         TODO("not implemented")
@@ -289,7 +335,7 @@ class KotlinTextDocumentService(
         LOG.info("Linting {}", describeURIs(lintTodo))
         val files = clearLint()
         val context = sp.compileFiles(files)
-        if (!cancelCallback.invoke()) {
+        if (!cancelCallback.invoke() && sp.timestampLastClasspathUpdate != null) {
             reportDiagnostics(files, context.diagnostics)
         }
         lintCount++
@@ -304,8 +350,12 @@ class KotlinTextDocumentService(
                 client.publishDiagnostics(PublishDiagnosticsParams(uri.toString(), diagnostics))
 
                 LOG.info("Reported {} diagnostics in {}", diagnostics.size, describeURI(uri))
-            }
-            else LOG.info("Ignore {} diagnostics in {} because it's not open", diagnostics.size, describeURI(uri))
+            } else
+                    LOG.info(
+                            "Ignore {} diagnostics in {} because it's not open",
+                            diagnostics.size,
+                            describeURI(uri)
+                    )
         }
 
         val noErrors = compiled - byFile.keys
@@ -332,7 +382,7 @@ class KotlinTextDocumentService(
     }
 }
 
-private inline fun<T> reportTime(block: () -> T): T {
+private inline fun <T> reportTime(block: () -> T): T {
     val started = System.currentTimeMillis()
     try {
         return block()

@@ -1,33 +1,30 @@
 package org.javacs.kt
 
+import com.intellij.lang.Language
+import java.net.URI
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.time.Instant
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import org.javacs.kt.compiler.CompilationKind
-import org.javacs.kt.util.AsyncExecutor
-import org.javacs.kt.util.fileExtension
-import org.javacs.kt.util.filePath
-import org.javacs.kt.util.describeURI
 import org.javacs.kt.index.SymbolIndex
 import org.javacs.kt.progress.Progress
-import org.javacs.kt.IndexingConfiguration
-import com.intellij.lang.Language
-import com.intellij.psi.PsiFile
-import com.intellij.openapi.fileTypes.FileType
-import com.intellij.openapi.fileTypes.LanguageFileType
+import org.javacs.kt.util.AsyncExecutor
+import org.javacs.kt.util.describeURI
+import org.javacs.kt.util.fileExtension
+import org.javacs.kt.util.filePath
 import org.jetbrains.kotlin.container.ComponentProvider
 import org.jetbrains.kotlin.container.getService
 import org.jetbrains.kotlin.descriptors.ModuleDescriptor
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.resolve.BindingContext
 import org.jetbrains.kotlin.resolve.CompositeBindingContext
-import kotlin.concurrent.withLock
-import java.nio.file.Path
-import java.nio.file.Paths
-import java.net.URI
-import java.util.concurrent.locks.ReentrantLock
 
 class SourcePath(
-    private val cp: CompilerClassPath,
-    private val contentProvider: URIContentProvider,
-    private val indexingConfig: IndexingConfiguration
+        private val cp: CompilerClassPath,
+        private val contentProvider: URIContentProvider,
+        private val indexingConfig: IndexingConfiguration
 ) {
     private val files = mutableMapOf<URI, SourceFile>()
     private val parseDataWriteLock = ReentrantLock()
@@ -39,6 +36,8 @@ class SourcePath(
 
     var beforeCompileCallback: () -> Unit = {}
 
+    var timestampLastClasspathUpdate: Instant? = null
+
     var progressFactory: Progress.Factory = Progress.Factory.None
         set(factory: Progress.Factory) {
             field = factory
@@ -46,21 +45,25 @@ class SourcePath(
         }
 
     private inner class SourceFile(
-        val uri: URI,
-        var content: String,
-        val path: Path? = uri.filePath,
-        var parsed: KtFile? = null,
-        var compiledFile: KtFile? = null,
-        var compiledContext: BindingContext? = null,
-        var compiledContainer: ComponentProvider? = null,
-        val language: Language? = null,
-        val isTemporary: Boolean = false // A temporary source file will not be returned by .all()
+            val uri: URI,
+            var content: String,
+            val path: Path? = uri.filePath,
+            var parsed: KtFile? = null,
+            var compiledFile: KtFile? = null,
+            var compiledContext: BindingContext? = null,
+            var compiledContainer: ComponentProvider? = null,
+            val language: Language? = null,
+            val isTemporary: Boolean =
+                    false // A temporary source file will not be returned by .all()
     ) {
-        val extension: String? = uri.fileExtension ?: "kt" // TODO: Use language?.associatedFileType?.defaultExtension again
+        val extension: String? =
+                uri.fileExtension
+                        ?: "kt" // TODO: Use language?.associatedFileType?.defaultExtension again
         val isScript: Boolean = extension == "kts"
         val kind: CompilationKind =
-            if (path?.fileName?.toString()?.endsWith(".gradle.kts") ?: false) CompilationKind.BUILD_SCRIPT
-            else CompilationKind.DEFAULT
+                if (path?.fileName?.toString()?.endsWith(".gradle.kts") ?: false)
+                        CompilationKind.BUILD_SCRIPT
+                else CompilationKind.DEFAULT
 
         fun put(newContent: String) {
             content = newContent
@@ -75,7 +78,12 @@ class SourcePath(
 
         fun parse() {
             // TODO: Create PsiFile using the stored language instead
-            parsed = cp.compiler.createKtFile(content, path ?: Paths.get("sourceFile.virtual.$extension"), kind)
+            parsed =
+                    cp.compiler.createKtFile(
+                            content,
+                            path ?: Paths.get("sourceFile.virtual.$extension"),
+                            kind
+                    )
         }
 
         fun parseIfChanged() {
@@ -119,19 +127,31 @@ class SourcePath(
                 parseIfChanged().apply { compileIfNull() }.let { doPrepareCompiledFile() }
 
         private fun doPrepareCompiledFile(): CompiledFile =
-                CompiledFile(content, compiledFile!!, compiledContext!!, compiledContainer!!, allIncludingThis(), cp, isScript, kind)
+                CompiledFile(
+                        content,
+                        compiledFile!!,
+                        compiledContext!!,
+                        compiledContainer!!,
+                        allIncludingThis(),
+                        cp,
+                        isScript,
+                        kind
+                )
 
-        private fun allIncludingThis(): Collection<KtFile> = parseIfChanged().let {
-            if (isTemporary) (all().asSequence() + sequenceOf(parsed!!)).toList()
-            else all()
-        }
+        private fun allIncludingThis(): Collection<KtFile> =
+                parseIfChanged().let {
+                    if (isTemporary) (all().asSequence() + sequenceOf(parsed!!)).toList() else all()
+                }
     }
 
     private fun sourceFile(uri: URI): SourceFile {
         if (uri !in files) {
             // Fallback solution, usually *all* source files
             // should be added/opened through SourceFiles
-            LOG.warn("Requested source file {} is not on source path, this is most likely a bug. Adding it now temporarily...", describeURI(uri))
+            LOG.warn(
+                    "Requested source file {} is not on source path, this is most likely a bug. Adding it now temporarily...",
+                    describeURI(uri)
+            )
             put(uri, contentProvider.contentOf(uri), null, temporary = true)
         }
         return files[uri]!!
@@ -152,45 +172,37 @@ class SourcePath(
     }
 
     fun deleteIfTemporary(uri: URI): Boolean =
-        if (sourceFile(uri).isTemporary) {
-            LOG.info("Removing temporary source file {} from source path", describeURI(uri))
-            delete(uri)
-            true
-        } else {
-            false
-        }
+            if (sourceFile(uri).isTemporary) {
+                LOG.info("Removing temporary source file {} from source path", describeURI(uri))
+                delete(uri)
+                true
+            } else {
+                false
+            }
 
     fun delete(uri: URI) {
         files.remove(uri)
     }
 
-    /**
-     * Get the latest content of a file
-     */
+    /** Get the latest content of a file */
     fun content(uri: URI): String = sourceFile(uri).content
 
     fun parsedFile(uri: URI): KtFile = sourceFile(uri).apply { parseIfChanged() }.parsed!!
 
-    /**
-     * Compile the latest version of a file
-     */
+    /** Compile the latest version of a file */
     fun currentVersion(uri: URI): CompiledFile =
             sourceFile(uri).apply { compileIfChanged() }.prepareCompiledFile()
 
-    /**
-     * Return whatever is the most-recent already-compiled version of `file`
-     */
-    fun latestCompiledVersion(uri: URI): CompiledFile =
-            sourceFile(uri).prepareCompiledFile()
+    /** Return whatever is the most-recent already-compiled version of `file` */
+    fun latestCompiledVersion(uri: URI): CompiledFile = sourceFile(uri).prepareCompiledFile()
 
-    /**
-     * Compile changed files
-     */
+    /** Compile changed files */
     fun compileFiles(all: Collection<URI>): BindingContext {
         // Figure out what has changed
         val sources = all.map { files[it]!! }
         val allChanged = sources.filter { it.content != it.compiledFile?.text }
-        val (changedBuildScripts, changedSources) = allChanged.partition { it.kind == CompilationKind.BUILD_SCRIPT }
+        val (changedBuildScripts, changedSources) =
+                allChanged.partition { it.kind == CompilationKind.BUILD_SCRIPT }
 
         // Compile changed files
         fun compileAndUpdate(changed: List<SourceFile>, kind: CompilationKind): BindingContext? {
@@ -204,7 +216,7 @@ class SourcePath(
             for ((f, parsed) in parse) {
                 parseDataWriteLock.withLock {
                     if (f.parsed == parsed) {
-                        //only updated if the parsed file didn't change:
+                        // only updated if the parsed file didn't change:
                         f.compiledFile = parsed
                         f.compiledContext = context
                         f.compiledContainer = container
@@ -220,31 +232,30 @@ class SourcePath(
             return context
         }
 
-        val buildScriptsContext = compileAndUpdate(changedBuildScripts, CompilationKind.BUILD_SCRIPT)
+        val buildScriptsContext =
+                compileAndUpdate(changedBuildScripts, CompilationKind.BUILD_SCRIPT)
         val sourcesContext = compileAndUpdate(changedSources, CompilationKind.DEFAULT)
 
         // Combine with past compilations
         val same = sources - allChanged
-        val combined = listOf(buildScriptsContext, sourcesContext).filterNotNull() + same.map { it.compiledContext!! }
+        val combined =
+                listOf(buildScriptsContext, sourcesContext).filterNotNull() +
+                        same.map { it.compiledContext!! }
 
         return CompositeBindingContext.create(combined)
     }
 
-    /**
-     * Initialized the symbol index asynchronously, if not
-     * already done.
-     */
-    private fun initializeIndexAsyncIfNeeded(container: ComponentProvider) = indexAsync.execute {
-        if (indexEnabled && !indexInitialized) {
-            indexInitialized = true
-            val module = container.getService(ModuleDescriptor::class.java)
-            index.refresh(module)
-        }
-    }
+    /** Initialized the symbol index asynchronously, if not already done. */
+    private fun initializeIndexAsyncIfNeeded(container: ComponentProvider) =
+            indexAsync.execute {
+                if (indexEnabled && !indexInitialized) {
+                    indexInitialized = true
+                    val module = container.getService(ModuleDescriptor::class.java)
+                    index.refresh(module)
+                }
+            }
 
-    /**
-     * Recompiles all source files that are initialized.
-     */
+    /** Recompiles all source files that are initialized. */
     fun refresh() {
         val initialized = files.values.any { it.parsed != null }
         if (initialized) {
@@ -254,11 +265,9 @@ class SourcePath(
         }
     }
 
-    /**
-     * Get parsed trees for all .kt files on source path
-     */
+    /** Get parsed trees for all .kt files on source path */
     fun all(includeHidden: Boolean = false): Collection<KtFile> =
-            files.values
-                .filter { includeHidden || !it.isTemporary }
-                .map { it.apply { parseIfChanged() }.parsed!! }
+            files.values.filter { includeHidden || !it.isTemporary }.map {
+                it.apply { parseIfChanged() }.parsed!!
+            }
 }
