@@ -62,10 +62,17 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
     public async launchServer(): Promise<Disposable> {
         let disposable = this.client.start();
         this.client.onReady().then(() => { this.onClientReady() });
+
         return disposable;
     }
 
     private async onClientReady(): Promise<void> {
+        try {
+            this.client.sendRequest("kotlin/getNewClasspath", JSON.stringify(await this.gradleService.getNewClasspath(this.progressController)))
+        }
+        catch (e) {
+            console.error(e);
+        }
     }
 
     private getExecName(): string {
