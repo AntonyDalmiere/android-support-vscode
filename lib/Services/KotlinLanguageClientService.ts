@@ -18,6 +18,7 @@ export { KotlinLanguageClientService };
 ])
 @singleton()
 class KotlinLanguageClientService extends BaseService implements ILanguageClientService {
+    public name: string = "kotlin";
     private client: LanguageClient;
     // @ts-ignore
     constructor(@inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService, private gradleService: GradleService) {

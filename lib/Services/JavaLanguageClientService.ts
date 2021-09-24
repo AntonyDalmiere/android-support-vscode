@@ -18,6 +18,7 @@ export { JavaLanguageClientService };
 ])
 @singleton()
 class JavaLanguageClientService extends BaseService implements ILanguageClientService {
+    public name: string = "java";
     private client: LanguageClient;
     private colors = new Map<string, SemanticColors>();
     // private context : ExtensionContext;

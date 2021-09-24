@@ -10,4 +10,5 @@ type LauncherInfoType = {
 interface ILanguageClientService {
     launchServer(): Promise<Disposable>;
     launcherPath(context: ExtensionContext): LauncherInfoType;
+    name: string;
 }
