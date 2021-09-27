@@ -4,11 +4,9 @@ import com.beust.jcommander.JCommander
 import com.beust.jcommander.Parameter
 import java.util.concurrent.Executors
 import org.eclipse.lsp4j.launch.LSPLauncher
-import org.eclipse.lsp4j.ConfigurationParams
-import org.eclipse.lsp4j.ConfigurationItem
 import org.javacs.kt.util.ExitingInputStream
-import org.javacs.kt.util.tcpStartServer
 import org.javacs.kt.util.tcpConnectToClient
+import org.javacs.kt.util.tcpStartServer
 
 class Args {
     /*
@@ -18,12 +16,9 @@ class Args {
      *  - TCP Client, in whcih case the server will connect to the specified tcpClientPort/tcpClientHost (optionally used by VSCode)
      */
 
-    @Parameter(names = ["--tcpServerPort", "-sp"])
-    var tcpServerPort: Int? = null
-    @Parameter(names = ["--tcpClientPort", "-p"])
-    var tcpClientPort: Int? = null
-    @Parameter(names = ["--tcpClientHost", "-h"])
-    var tcpClientHost: String = "localhost"
+    @Parameter(names = ["--tcpServerPort", "-sp"]) var tcpServerPort: Int? = null
+    @Parameter(names = ["--tcpClientPort", "-p"]) var tcpClientPort: Int? = null
+    @Parameter(names = ["--tcpClientHost", "-h"]) var tcpClientHost: String = "localhost"
 }
 
 fun main(argv: Array<String>) {
@@ -31,20 +26,30 @@ fun main(argv: Array<String>) {
     LOG.connectJULFrontend()
 
     val args = Args().also { JCommander.newBuilder().addObject(it).build().parse(*argv) }
-    val (inStream, outStream) = args.tcpClientPort?.let {
-        // Launch as TCP Client
-        LOG.connectStdioBackend()
-        tcpConnectToClient(args.tcpClientHost, it)
-    } ?: args.tcpServerPort?.let {
-        // Launch as TCP Server
-        LOG.connectStdioBackend()
-        tcpStartServer(it)
-    } ?: Pair(System.`in`, System.out)
+    val (inStream, outStream) =
+            args.tcpClientPort?.let {
+                // Launch as TCP Client
+                LOG.connectStdioBackend()
+                tcpConnectToClient(args.tcpClientHost, it)
+            }
+                    ?: args.tcpServerPort?.let {
+                        // Launch as TCP Server
+                        LOG.connectStdioBackend()
+                        tcpStartServer(it)
+                    }
+                            ?: Pair(System.`in`, System.out)
 
     val server = KotlinLanguageServer()
     val threads = Executors.newSingleThreadExecutor { Thread(it, "client") }
-    val launcher = LSPLauncher.createServerLauncher(server, ExitingInputStream(inStream), outStream, threads, { it })
-
+    val launcher =
+            LSPLauncher.createServerLauncher(
+                    server,
+                    ExitingInputStream(inStream),
+                    outStream,
+                    threads,
+                    { it }
+            )
     server.connect(launcher.remoteProxy)
+    server.remoteEndpoint = launcher.remoteEndpoint
     launcher.startListening()
 }

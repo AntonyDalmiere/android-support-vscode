@@ -10,5 +10,6 @@ interface KotlinProtocolExtensions {
     @JsonRequest
     fun jarClassContents(textDocument: TextDocumentIdentifier): CompletableFuture<String?>
 
-    @JsonRequest fun getNewClasspath(rawClasspath: Any): CompletableFuture<String?>
+    @JsonRequest(useSegment = false, value = "custom/classpathUpdate")
+    fun classpathUpdate(rawClasspath: Any): CompletableFuture<Void>
 }

@@ -24,6 +24,8 @@ import org.javacs.markup.ErrorProvider;
 import org.javacs.navigation.DefinitionProvider;
 import org.javacs.navigation.ReferenceProvider;
 import org.javacs.rewrite.*;
+import java.io.StringWriter;
+import java.io.PrintWriter;
 
 class JavaLanguageServer extends LanguageServer {
     // TODO allow multiple workspace roots
@@ -56,7 +58,8 @@ class JavaLanguageServer extends LanguageServer {
     }
 
     void lint(Collection<Path> files) {
-        if (files.isEmpty()) return;
+        if (files.isEmpty())
+            return;
         LOG.info("Lint " + files.size() + " files...");
         var started = Instant.now();
         try (var task = compiler().compile(files.toArray(Path[]::new))) {
@@ -73,11 +76,12 @@ class JavaLanguageServer extends LanguageServer {
         }
     }
 
-    public void sendClasspathAck(){
+    public void sendClasspathAck() {
         JsonObject objFinished = new JsonObject();
         objFinished.addProperty("type", "finish");
-        client.customNotification("java/reportProgress", objFinished);
+        client.customNotification("custom/reportProgress", objFinished);
     }
+
     private JavaCompilerService createCompiler(ArrayList<String> listClasspaths) {
         Objects.requireNonNull(workspaceRoot, "Can't create compiler because workspaceRoot has not been initialized");
 
@@ -124,7 +128,7 @@ class JavaLanguageServer extends LanguageServer {
         return new InitializeResult(c);
     }
 
-    private static final String[] watchFiles = {"**/*.java"};
+    private static final String[] watchFiles = { "**/*.java" };
 
     @Override
     public void initialized() {
@@ -144,7 +148,8 @@ class JavaLanguageServer extends LanguageServer {
     }
 
     @Override
-    public void shutdown() {}
+    public void shutdown() {
+    }
 
     public JavaLanguageServer(LanguageClient client) {
         this.client = client;
@@ -194,11 +199,13 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public Optional<CompletionList> completion(TextDocumentPositionParams params) {
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return Optional.empty();
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return Optional.empty();
         var file = Paths.get(params.textDocument.uri);
         var provider = new CompletionProvider(compiler());
         var list = provider.complete(file, params.position.line + 1, params.position.character + 1);
-        if (list == CompletionProvider.NOT_SUPPORTED) return Optional.empty();
+        if (list == CompletionProvider.NOT_SUPPORTED)
+            return Optional.empty();
         return Optional.of(list);
     }
 
@@ -213,7 +220,8 @@ class JavaLanguageServer extends LanguageServer {
         var uri = position.textDocument.uri;
         var line = position.position.line + 1;
         var column = position.position.character + 1;
-        if (!FileStore.isJavaFile(uri)) return Optional.empty();
+        if (!FileStore.isJavaFile(uri))
+            return Optional.empty();
         var file = Paths.get(uri);
         var list = new HoverProvider(compiler()).hover(file, line, column);
         if (list == HoverProvider.NOT_SUPPORTED) {
@@ -225,18 +233,21 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public Optional<SignatureHelp> signatureHelp(TextDocumentPositionParams params) {
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return Optional.empty();
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return Optional.empty();
         var file = Paths.get(params.textDocument.uri);
         var line = params.position.line + 1;
         var column = params.position.character + 1;
         var help = new SignatureProvider(compiler()).signatureHelp(file, line, column);
-        if (help == SignatureProvider.NOT_SUPPORTED) return Optional.empty();
+        if (help == SignatureProvider.NOT_SUPPORTED)
+            return Optional.empty();
         return Optional.of(help);
     }
 
     @Override
     public Optional<List<Location>> gotoDefinition(TextDocumentPositionParams position) {
-        if (!FileStore.isJavaFile(position.textDocument.uri)) return Optional.empty();
+        if (!FileStore.isJavaFile(position.textDocument.uri))
+            return Optional.empty();
         var file = Paths.get(position.textDocument.uri);
         var line = position.position.line + 1;
         var column = position.position.character + 1;
@@ -249,7 +260,8 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public Optional<List<Location>> findReferences(ReferenceParams position) {
-        if (!FileStore.isJavaFile(position.textDocument.uri)) return Optional.empty();
+        if (!FileStore.isJavaFile(position.textDocument.uri))
+            return Optional.empty();
         var file = Paths.get(position.textDocument.uri);
         var line = position.position.line + 1;
         var column = position.position.character + 1;
@@ -262,14 +274,16 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public List<SymbolInformation> documentSymbol(DocumentSymbolParams params) {
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return List.of();
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return List.of();
         var file = Paths.get(params.textDocument.uri);
         return new SymbolProvider(compiler()).documentSymbols(file);
     }
 
     @Override
     public List<CodeLens> codeLens(CodeLensParams params) {
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return List.of();
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return List.of();
         var file = Paths.get(params.textDocument.uri);
         var task = compiler().parse(file);
         return CodeLensProvider.find(task);
@@ -282,14 +296,16 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public List<FoldingRange> foldingRange(FoldingRangeParams params) {
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return List.of();
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return List.of();
         var file = Paths.get(params.textDocument.uri);
         return new FoldProvider(compiler()).foldingRanges(file);
     }
 
     @Override
     public Optional<RenameResponse> prepareRename(TextDocumentPositionParams params) {
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return Optional.empty();
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return Optional.empty();
         LOG.info("Try to rename...");
         var file = Paths.get(params.textDocument.uri);
         try (var task = compiler().compile(file)) {
@@ -335,7 +351,8 @@ class JavaLanguageServer extends LanguageServer {
     }
 
     private boolean canFindSource(Element rename) {
-        if (rename == null) return false;
+        if (rename == null)
+            return false;
         if (rename instanceof TypeElement) {
             var type = (TypeElement) rename;
             var name = type.getQualifiedName().toString();
@@ -361,7 +378,8 @@ class JavaLanguageServer extends LanguageServer {
             var lines = task.root().getLineMap();
             var position = lines.getPosition(params.position.line + 1, params.position.character + 1);
             var path = new FindNameAt(task).scan(task.root(), position);
-            if (path == null) return Rewrite.NOT_SUPPORTED;
+            if (path == null)
+                return Rewrite.NOT_SUPPORTED;
             var el = Trees.instance(task.task).getElement(path);
             switch (el.getKind()) {
                 case METHOD:
@@ -411,7 +429,8 @@ class JavaLanguageServer extends LanguageServer {
     @Override
     public void didOpenTextDocument(DidOpenTextDocumentParams params) {
         FileStore.open(params);
-        if (!FileStore.isJavaFile(params.textDocument.uri)) return;
+        if (!FileStore.isJavaFile(params.textDocument.uri))
+            return;
         lastEdited = Paths.get(params.textDocument.uri);
         uncheckedChanges = true;
     }
@@ -461,13 +480,12 @@ class JavaLanguageServer extends LanguageServer {
 
     @Override
     public boolean customRequest(String methodName, JsonElement e) {
-        LOG.info("Custom request received.");
         switch (methodName) {
             case "custom/classpathUpdate":
                 try {
                     classpath.clear();
-                    JsonArray classpathJsonArray = e.getAsJsonArray();
-
+                    JsonArray classpathJsonArray = e.getAsJsonArray().get(0).getAsJsonArray();
+                    LOG.info("Received classpath update" + classpathJsonArray.size());
                     for (int i = 0; i < classpathJsonArray.size(); i++) {
                         classpath.add(classpathJsonArray.get(i).getAsString());
                     }
@@ -477,7 +495,9 @@ class JavaLanguageServer extends LanguageServer {
 
                     return true;
                 } catch (Exception exception) {
-                    LOG.warning("Error of custom method : " + exception.toString());
+                    StringWriter sw = new StringWriter();
+                    exception.printStackTrace(new PrintWriter(sw));
+                    LOG.severe("Error of custom method : " + sw.toString());
                     return false;
                 }
             default:
