@@ -14,6 +14,7 @@ java-language-server/docpath.txt
 
 kotlin-language-server/server/build
 kotlin-language-server/shared/build
+kotlin-language-server/shared/bin
 kotlin-language-server/server/bin
 kotlin-language-server/build
 
