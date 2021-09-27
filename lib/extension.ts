@@ -34,6 +34,7 @@ export async function activate(context: ExtensionContext) {
     catch (e: unknown) {
         window.showErrorMessage((e as Error).message);
     }
+    container.resolve(ProgressService);
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
 
 
