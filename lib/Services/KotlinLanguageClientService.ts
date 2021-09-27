@@ -1,14 +1,10 @@
 import { spawnSync } from "child_process";
-import { resolve as path_resolve, join } from "path";
-import { inject, Lifecycle, registry, singleton } from "tsyringe";
+import { join, resolve as path_resolve } from "path";
+import { inject, injectable, Lifecycle, registry, singleton } from "tsyringe";
 import { Disposable, ExtensionContext, workspace } from "vscode";
-import { LanguageClient, LanguageClientOptions, NotificationType, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
-import { BaseService } from "./BaseService";
-import { FileListenerService } from "./FileListenerService";
+import { LanguageClient, LanguageClientOptions, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
 import { ILanguageClientService } from "./ILanguageClientService";
 import { LogService } from "./LogService";
-import { ProgressService } from "./ProgressService";
-import { GradleService } from "./Tools/GradleService";
 
 export { KotlinLanguageClientService };
 
@@ -17,11 +13,12 @@ export { KotlinLanguageClientService };
     { token: "ILanguageClientService", useToken: KotlinLanguageClientService }
 ])
 @singleton()
-class KotlinLanguageClientService extends BaseService implements ILanguageClientService {
+@injectable()
+class KotlinLanguageClientService extends ILanguageClientService {
     public name: string = "kotlin";
-    private client: LanguageClient;
+    public client: LanguageClient;
     // @ts-ignore
-    constructor(@inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService, private gradleService: GradleService) {
+    constructor(@inject("context") private context: ExtensionContext, private logService: LogService) {
         super();
         let startScriptPath = join(this.launcherPath(context).dirPath, this.launcherPath(context).execPath);
         if (this.isOSUnixoid()) {
@@ -71,12 +68,9 @@ class KotlinLanguageClientService extends BaseService implements ILanguageClient
         return disposable;
     }
 
-    private async onClientReady(): Promise<void> {
+    protected async onClientReady(): Promise<void> {
         try {
-            this.client.onNotification(new NotificationType('kotlin/reportProgress'), () => {
-                this.progressController.endProgress(this);
-            });
-            this.client.sendRequest("kotlin/getNewClasspath", JSON.stringify(await this.gradleService.getNewClasspath(this.progressController)))
+            super.onClientReady();
         }
         catch (e) {
             console.error(e);

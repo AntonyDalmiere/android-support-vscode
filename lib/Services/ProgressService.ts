@@ -1,50 +1,88 @@
 'use strict';
 
 import { EventEmitter } from "events";
-import { singleton } from "tsyringe";
+import { container, injectable, singleton } from "tsyringe";
 import { ProgressLocation, window } from "vscode";
 import { BaseService } from "./BaseService";
 import { FixableError } from "../Error/FixableError";
-import { LogService } from "./LogService";
+import { ILanguageClientService } from "./ILanguageClientService";
+import { NotificationType } from "vscode-jsonrpc";
+import { GradleService } from "./Tools/GradleService";
 
 export { ProgressService, START_MESSAGE };
 
 const START_MESSAGE: string = "Compiling new asset";
 
 @singleton()
+@injectable()
 class ProgressService extends BaseService {
 
-    private _workInProgress: boolean = false;
-    private eventEmitter: EventEmitter;
+    private get _workInProgress(): boolean {
+        return Object.values(this.occupedLanguageService).some(Boolean);
+    }
 
-    constructor(private logService: LogService) {
+    private eventEmitter: EventEmitter;
+    private occupedLanguageService: Dictionary<boolean> = {};
+
+
+    constructor(private gradleService: GradleService) {
         super();
         this.eventEmitter = new EventEmitter();
-        this.eventEmitter.on("start", (name: string) => {
-            this.logService.appendLine("started progress");
-            window.withProgress({
-                location: ProgressLocation.Window,
-                title: name,
-                cancellable: false
-            }, () => {
-                let promise = new Promise((res) => {
-                    this.eventEmitter.on("stop", res);
+
+        this.eventEmitter.on("start", this.updateProgress.bind(this));
+        this.eventEmitter.on("stop", this.updateProgress.bind(this));
+        container.resolveAll("ILanguageClientService").forEach((languageService: Readonly<ILanguageClientService>) => {
+            this.occupedLanguageService[languageService.name] = false;
+            languageService.addEventListener(async (_languageService) => {
+                _languageService.client.onNotification(new NotificationType('custom/reportProgress'), () => {
+                    this.endProgress(_languageService);
                 });
-                return promise;
-            })
+                this.startProgress(undefined, _languageService);
+                _languageService.client.sendRequest("custom/classpathUpdate", await this.gradleService.getNewClasspath(this));
+
+            });
         });
     }
 
-    public startProgress(name?: string) {
-        this._workInProgress = true;
-        this.eventEmitter.emit("start", name ?? START_MESSAGE);
+    private updateProgress(): void {
+        let occupedLanguageArray: Array<string> = Object.keys(this.occupedLanguageService).filter(l => this.occupedLanguageService[l]);
+        if (occupedLanguageArray.length == 0) {
+            return;
+        }
+        window.withProgress({
+            location: ProgressLocation.Window,
+            title: "[" + occupedLanguageArray.join("/") + "] " + START_MESSAGE,
+            cancellable: false
+        }, () => {
+            let promise = new Promise((res) => {
+                this.eventEmitter.on("stop", res);
+                this.eventEmitter.on("start", res);
+            });
+            return promise;
+        })
     }
-    public endProgress() {
+    public startProgress(name: string = START_MESSAGE, languageClientService: ILanguageClientService | "all") {
+        if (languageClientService == "all") {
+            Object.keys(this.occupedLanguageService).map((languaneName: Readonly<string>) => { this.occupedLanguageService[languaneName] = true });
+        }
+        else {
+            this.occupedLanguageService[languageClientService.name] = true;
+            name = languageClientService.name + " : " + name;
+        }
+        this.eventEmitter.emit("start", name);
+    }
+    public endProgress(languageClientService: Readonly<ILanguageClientService> | null) {
+        if (languageClientService == null) {
+            Object.keys(this.occupedLanguageService).map((languageName: Readonly<string>) => this.occupedLanguageService[languageName] = false);
+        }
+        else {
+            console.log("end progress of : " + languageClientService.name);
+            this.occupedLanguageService[languageClientService.name] = false;
+        }
         this.eventEmitter.emit("stop");
-        this._workInProgress = false;
     }
     public cancelProgress(e: Error | string) {
-        this.endProgress();
+        this.endProgress(null);
         let errorMsg: string = "Error during recompiling assets.";
         if (e instanceof Error) {
             errorMsg = e.message;
@@ -72,4 +110,8 @@ class ProgressService extends BaseService {
     public get workInProgress() {
         return this._workInProgress;
     }
+}
+
+interface Dictionary<T> {
+    [Key: string]: T;
 }

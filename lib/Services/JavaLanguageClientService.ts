@@ -1,15 +1,11 @@
 import * as Path from "path";
-import { inject, Lifecycle, registry, singleton } from "tsyringe";
+import 'source-map-support/register';
+import { inject, injectable, Lifecycle, registry, singleton } from "tsyringe";
 import { ConfigurationChangeEvent, Disposable, ExtensionContext, IndentAction, languages, Position, Range, TextDocument, window, workspace } from 'vscode';
 import { LanguageClient, LanguageClientOptions, NotificationType, RevealOutputChannelOn, ServerOptions } from "vscode-languageclient";
-import { ProgressService } from "./ProgressService";
 import { decoration, loadStyles } from "../textMate";
-import { BaseService } from "./BaseService";
-import { FileListenerService } from "./FileListenerService";
-import { GradleService } from "./Tools/GradleService";
-import { LogService } from "./LogService";
 import { ILanguageClientService } from "./ILanguageClientService";
-import 'source-map-support/register';
+import { LogService } from "./LogService";
 
 export { JavaLanguageClientService };
 @registry([
@@ -17,12 +13,13 @@ export { JavaLanguageClientService };
     { token: "ILanguageClientService", useToken: JavaLanguageClientService }
 ])
 @singleton()
-class JavaLanguageClientService extends BaseService implements ILanguageClientService {
+@injectable()
+class JavaLanguageClientService extends ILanguageClientService {
     public name: string = "java";
-    private client: LanguageClient;
+    public client: LanguageClient;
     private colors = new Map<string, SemanticColors>();
     // private context : ExtensionContext;
-    constructor(@inject("context") private context: ExtensionContext, private logService: LogService, private fileListenerService: FileListenerService, private progressController: ProgressService, private gradleService: GradleService) {
+    constructor(@inject("context") private context: ExtensionContext, private logService: LogService) {
         super();
         let clientOptions: LanguageClientOptions = {
             // Register the server for java documents
@@ -71,20 +68,14 @@ class JavaLanguageClientService extends BaseService implements ILanguageClientSe
         return disposable;
     }
 
-    private async onClientReady(): Promise<void> {
+    protected async onClientReady(): Promise<void> {
         try {
             this.logService.appendLine("Client ready");
-            this.client.onNotification(new NotificationType('java/reportProgress'), () => {
-                this.progressController.endProgress(this);
-            });
             this.client.onNotification(new NotificationType('java/colors'), (p: SemanticColors) => { this.cacheSemanticColors(p) });
             this.context.subscriptions.push(window.onDidChangeVisibleTextEditors(() => { this.applySemanticColors() }));
             this.context.subscriptions.push(workspace.onDidCloseTextDocument((p) => { this.forgetSemanticColors(p) }));
             this.context.subscriptions.push(workspace.onDidChangeConfiguration((p) => { this.onChangeConfiguration(p) }))
-            this.fileListenerService.setUpFileListener(this.client);
-            this.progressController.startProgress();
-            this.client.sendRequest("custom/classpathUpdate", await this.gradleService.getNewClasspath(this.progressController));
-
+            super.onClientReady();
         }
         catch (e: unknown) {
             if (e instanceof Error) {
