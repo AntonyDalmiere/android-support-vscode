@@ -441,12 +441,8 @@ public class LSP {
                         break;
                     default:
                         if (r.method.trim().startsWith("custom/")) {
-                            if (server.customRequest(r.method, r.params) == false) {
-                                LOG.warning(String.format("Don't know what to do with method `%s`", r.method));
-                            }
-                            else{
-                                 server.sendClasspathAck();
-                            }
+                            server.customRequest(r.method, r.params);
+                            server.sendClasspathAck();
                             break;
                         }
                 }
