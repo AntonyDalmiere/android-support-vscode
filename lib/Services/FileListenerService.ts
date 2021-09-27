@@ -4,19 +4,20 @@ import { ChildProcess, spawn } from "child_process";
 import { workspace } from "vscode";
 import { LanguageClient } from "vscode-languageclient";
 import { BaseService } from "./BaseService";
-import { singleton } from "tsyringe";
+import { injectable, singleton } from "tsyringe";
 import { ProgressService } from "./ProgressService";
 import { GradleService } from "./Tools/GradleService";
 
 export { FileListenerService };
 
 @singleton()
+@injectable()
 class FileListenerService extends BaseService {
     constructor(private progressManager: ProgressService, private gradleService: GradleService) {
         super();
     }
     private async onXMLChanged(client: LanguageClient) {
-        this.progressManager.startProgress();
+        this.progressManager.startProgress(undefined, "all");
         let process: ChildProcess;
         try {
             process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"], {
@@ -48,7 +49,7 @@ class FileListenerService extends BaseService {
 
 
     private async onGradleConfigChanged(client: LanguageClient) {
-        this.progressManager.startProgress();
+        this.progressManager.startProgress(undefined, "all");
         let process: ChildProcess;
         try {
             process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "dependencies"], {
