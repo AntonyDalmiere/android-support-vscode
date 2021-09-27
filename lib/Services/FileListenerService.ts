@@ -10,12 +10,17 @@ import { GradleService } from "./Tools/GradleService";
 
 export { FileListenerService };
 
+const GRADLE_GLOB = "**/build.gradle";
+const XML_GLOB = "**/res/**/*.xml";
+
 @singleton()
 @injectable()
 class FileListenerService extends BaseService {
     constructor(private progressManager: ProgressService, private gradleService: GradleService) {
         super();
     }
+
+    // @ts-ignore
     private async onXMLChanged(client: LanguageClient) {
         this.progressManager.startProgress(undefined, "all");
         let process: ChildProcess;
@@ -47,7 +52,7 @@ class FileListenerService extends BaseService {
 
     }
 
-
+    // @ts-ignore
     private async onGradleConfigChanged(client: LanguageClient) {
         this.progressManager.startProgress(undefined, "all");
         let process: ChildProcess;
@@ -88,14 +93,24 @@ class FileListenerService extends BaseService {
 
     public setUpFileListener(client: LanguageClient): void {
         /** Setup file observer for xml ressouerce file */
-        let watcherXML = workspace.createFileSystemWatcher("**/res/**/*.xml");
-        watcherXML.onDidChange(() => { if (!this.progressManager.workInProgress) { this.onXMLChanged(client) } });
-        watcherXML.onDidCreate(() => { if (!this.progressManager.workInProgress) { this.onXMLChanged(client) } });
+        let watcherXML = workspace.createFileSystemWatcher(XML_GLOB);
+        watcherXML.onDidChange(onXMLChanged.bind(this));
+        watcherXML.onDidCreate(onXMLChanged.bind(this));
 
         /** Setup file observer for gradle build. */
-        let watcherGradle = workspace.createFileSystemWatcher("**/build.gradle");
-        watcherGradle.onDidChange(() => { if (!this.progressManager.workInProgress) { this.onGradleConfigChanged(client) } });
-        watcherGradle.onDidCreate(() => { if (!this.progressManager.workInProgress) { this.onGradleConfigChanged(client) } });
-    }
+        let watcherGradle = workspace.createFileSystemWatcher(GRADLE_GLOB);
+        watcherGradle.onDidChange(onGradleChanged.bind(this));
+        watcherGradle.onDidCreate(onGradleChanged.bind(this));
 
+        function onXMLChanged() {
+            if (!this.progressManager.workInProgress) {
+                this.onGradleConfigChanged(client);
+            }
+        }
+        function onGradleChanged() {
+            if (!this.progressManager.workInProgress) {
+                this.onGradleConfigChanged(client);
+            }
+        }
+    }
 }
