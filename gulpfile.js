@@ -37,7 +37,7 @@ function bundleJs() {
             .pipe(gulp.dest('dist/'));
     }
     catch (e) {
-        console.log(e);
+        console.error(e);
     }
 }
 
