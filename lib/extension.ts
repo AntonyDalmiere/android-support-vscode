@@ -50,9 +50,9 @@ export async function activate(context: ExtensionContext) {
     languageServices.forEach((languageService: ILanguageClientService) => {
         languageService.launchServer().then(function (disposable) {
             context.subscriptions.push(disposable);
-            container.resolve(FileListenerService).setUpFileListener(languageService.client);
         });
-    })
+    });
+    container.resolve(FileListenerService).setUpFileListener(languageServices);
 
     logService.appendLine('Activated Android client.');
 

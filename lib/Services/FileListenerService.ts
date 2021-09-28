@@ -2,11 +2,11 @@
 
 import { ChildProcess, spawn } from "child_process";
 import { workspace } from "vscode";
-import { LanguageClient } from "vscode-languageclient";
 import { BaseService } from "./BaseService";
 import { injectable, singleton } from "tsyringe";
 import { ProgressService } from "./ProgressService";
 import { GradleService } from "./Tools/GradleService";
+import { ILanguageClientService } from "./ILanguageClientService";
 
 export { FileListenerService };
 
@@ -20,9 +20,8 @@ class FileListenerService extends BaseService {
         super();
     }
 
-    // @ts-ignore
-    private async onXMLChanged(client: LanguageClient) {
-        this.progressManager.startProgress(undefined, "all");
+    private async onXMLChanged(client: ILanguageClientService) {
+        this.progressManager.startProgress(undefined, client);
         let process: ChildProcess;
         try {
             process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"], {
@@ -52,9 +51,9 @@ class FileListenerService extends BaseService {
 
     }
 
-    // @ts-ignore
-    private async onGradleConfigChanged(client: LanguageClient) {
-        this.progressManager.startProgress(undefined, "all");
+    private async onGradleConfigChanged(client: ILanguageClientService) {
+        console.log("changed : " + client.name);
+        this.progressManager.startProgress(undefined, client);
         let process: ChildProcess;
         try {
             process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "dependencies"], {
@@ -81,36 +80,41 @@ class FileListenerService extends BaseService {
             this.progressManager.cancelProgress("Can't run gradlew dependencies");
         });
     }
-    private async onProcessEnded(code: Number, client: LanguageClient, taskname: string): Promise<void> {
+    private async onProcessEnded(code: Number, client: ILanguageClientService, taskname: string): Promise<void> {
         if (code == 0) {
             let classpaths = await this.gradleService.getNewClasspath(this.progressManager);
-            client.sendRequest("custom/classpathUpdate", classpaths);
+            client.client.sendRequest("custom/classpathUpdate", classpaths);
         }
         else {
             this.progressManager.cancelProgress("Can't run gradlew " + taskname + ". Process exited with code" + +code);
         }
     }
 
-    public setUpFileListener(client: LanguageClient): void {
+    public setUpFileListener(clients: Array<ILanguageClientService>): void {
         /** Setup file observer for xml ressouerce file */
         let watcherXML = workspace.createFileSystemWatcher(XML_GLOB);
-        watcherXML.onDidChange(onXMLChanged.bind(this));
-        watcherXML.onDidCreate(onXMLChanged.bind(this));
+        watcherXML.onDidChange(() => {
+            if (!this.progressManager.workInProgress) {
+                clients.forEach(client => this.onXMLChanged(client));
+            }
+        });
+        watcherXML.onDidCreate(() => {
+            if (!this.progressManager.workInProgress) {
+                clients.forEach(client => this.onXMLChanged(client));
+            }
+        });
 
         /** Setup file observer for gradle build. */
         let watcherGradle = workspace.createFileSystemWatcher(GRADLE_GLOB);
-        watcherGradle.onDidChange(onGradleChanged.bind(this));
-        watcherGradle.onDidCreate(onGradleChanged.bind(this));
-
-        function onXMLChanged() {
+        watcherGradle.onDidChange(() => {
             if (!this.progressManager.workInProgress) {
-                this.onGradleConfigChanged(client);
+                clients.forEach(client => this.onGradleConfigChanged(client));
             }
-        }
-        function onGradleChanged() {
+        });
+        watcherGradle.onDidCreate(() => {
             if (!this.progressManager.workInProgress) {
-                this.onGradleConfigChanged(client);
+                clients.forEach(client => this.onGradleConfigChanged(client));
             }
-        }
+        });
     }
 }
