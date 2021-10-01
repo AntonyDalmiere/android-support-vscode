@@ -5,6 +5,7 @@ import "./generateDebugApk";
 import './cleanProjectTask';
 import './generateReleaseApk';
 import './generateReleaseSignedApk';
+import './generateResourcesTask';
 
 export { getAllTask, getAllTaskName, registerBuildTask };
 
