@@ -1,6 +1,6 @@
 import { container } from "tsyringe";
-import { tasks } from "vscode";
-import { GenerateDebugApkTask } from "../Tasks/generateDebugApk";
+import { commands, tasks } from "vscode";
+import { GenerateResourcesTask } from "../Tasks/generateResourcesTask";
 import { ClickableOption, FixableError } from "./FixableError";
 
 export { RjarError };
@@ -10,11 +10,17 @@ class RjarError extends FixableError {
         {
             name: "Rebuild project",
             callback: function () {
-                container.resolve<Promise<GenerateDebugApkTask>>("GenerateDebugApkTask")
-                    .then(function (generateDebugApkTask) {
-                        generateDebugApkTask.showMessage = false;
-                        generateDebugApkTask.disablePreTask();
-                        tasks.executeTask(generateDebugApkTask);
+                container.resolve<Promise<GenerateResourcesTask>>("GenerateResourcesTask")
+                    .then(function (generateResourcesTask) {
+                        generateResourcesTask.showMessage = false;
+                        generateResourcesTask.disablePreTask();
+                        generateResourcesTask.onTaskFinished = function (exitCode: number) {
+                            if (exitCode === 0) {
+                                commands.executeCommand("workbench.action.reloadWindow");
+                            }
+                        };
+                        tasks.executeTask(generateResourcesTask);
+
                     })
             }
         }
