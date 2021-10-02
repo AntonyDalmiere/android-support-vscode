@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { commands, ExtensionContext, tasks, window, workspace } from 'vscode';
+import { commands, ExtensionContext, ProgressLocation, tasks, window, workspace } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/Tools/GradleService";
 import { LogService } from "./Services/LogService";
@@ -16,6 +16,7 @@ import "./Services/KotlinLanguageClientService";
 import glob = require("glob");
 import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
 import { ChildProcess, spawn } from "child_process";
+import { EventEmitter } from "stream";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -28,27 +29,12 @@ export async function activate(context: ExtensionContext) {
     container.register<ProgressService>(ProgressService, { useClass: ProgressService }, { lifecycle: Lifecycle.Singleton });
     container.register<FileListenerService>(FileListenerService, { useClass: FileListenerService }, { lifecycle: Lifecycle.Singleton });
     container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
-    try {
-        if (!container.resolve(GradleService).isToolInstalled()) {
-            throw new Error("Gradle not found in the project.");
-        }
-        await container.resolve(GradleService).markAsExecutable();
+    let intializeResult: InitializeResult = await initialize();
+    if (isError(intializeResult)) {
+        window.showErrorMessage("FATAL ERROR : " + intializeResult.reason);
+        return;
     }
-    catch (e: unknown) {
-        window.showErrorMessage("Can't interact with gradle.\n" + (e as Error).message);
-    }
-    try {
-        await checkRJar();
-    }
-    catch (e: unknown) {
-        window.showErrorMessage("Can't generate resouces.");
-    }
-    try {
-        await downloadDependencies(container.resolve(GradleService));
-    }
-    catch (e: unknown) {
-        window.showWarningMessage("Can't update app dependencies.");
-    }
+
     container.resolve(ProgressService);
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
 
@@ -83,6 +69,79 @@ export async function activate(context: ExtensionContext) {
 export function deactivate() {
 }
 
+type InitialieationSucces = "ok";
+type InitialieationFailure = {
+    reason: string
+};
+type InitializeResult = InitialieationSucces | InitialieationFailure;
+
+function isOk(initializeResult: InitializeResult): initializeResult is InitialieationSucces {
+    return initializeResult === "ok";
+}
+function isError(initializeResult: InitializeResult): initializeResult is InitialieationFailure {
+    return !isOk(initializeResult);
+}
+async function initialize(): Promise<InitializeResult> {
+    let evtEmitter = new EventEmitter();
+    window.withProgress({ location: ProgressLocation.Notification },
+        (progress) => {
+            return new Promise<void>((res) => {
+                let interval = setInterval(() => {
+                    evtEmitter.emit("fake", Math.floor(Math.random() * 3));
+                }, 3000);
+                evtEmitter.on("0", (message: string) => progress.report({ message, increment: 10 }));
+                evtEmitter.on("1", (message: string) => progress.report({ message, increment: 20 }));
+                evtEmitter.on("2", (message: string) => progress.report({ message, increment: 20 }));
+                evtEmitter.on("3", (message: string) => progress.report({ message, increment: 15 }));
+                evtEmitter.on("fake", (nbr: number) => progress.report({ increment: nbr }));
+                evtEmitter.on("end", () => {
+                    clearInterval(interval);
+                    res();
+                });
+
+            });
+        });
+
+    evtEmitter.emit("0", "Initalise gradle 1/2.");
+    try {
+        if (!(await container.resolve(GradleService).isToolInstalled())) {
+            evtEmitter.emit("end");
+            return {
+                "reason": "Gradle not found in the project."
+            }
+        }
+        evtEmitter.emit("1", "Initalise gradle 2/2.");
+        await container.resolve(GradleService).markAsExecutable();
+    }
+    catch (e: unknown) {
+        evtEmitter.emit("end");
+        return {
+            "reason": "Can't interact with gradle.\n" + (e as Error).message
+        }
+    }
+    evtEmitter.emit("2", "Generate resources.");
+    try {
+        await checkRJar();
+    }
+    catch (e: unknown) {
+        evtEmitter.emit("end");
+        return {
+            "reason": "Can't generate resouces."
+        };
+    }
+    evtEmitter.emit("3", "Download dependecies.");
+    try {
+        await downloadDependencies(container.resolve(GradleService));
+    }
+    catch (e: unknown) {
+        evtEmitter.emit("end");
+        return {
+            "reason": "Can't update app dependencies."
+        };
+    }
+    evtEmitter.emit("end");
+    return "ok";
+}
 async function checkRJar() {
     let rJarPresent: boolean = await new Promise((res) => {
         glob("/**/R.jar", {
