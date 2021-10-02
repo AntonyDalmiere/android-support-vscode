@@ -15,6 +15,7 @@ import "./Services/JavaLanguageClientService";
 import "./Services/KotlinLanguageClientService";
 import glob = require("glob");
 import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
+import { ChildProcess, spawn } from "child_process";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -41,6 +42,12 @@ export async function activate(context: ExtensionContext) {
     }
     catch (e: unknown) {
         window.showErrorMessage("Can't generate resouces.");
+    }
+    try {
+        await downloadDependencies(container.resolve(GradleService));
+    }
+    catch (e: unknown) {
+        window.showWarningMessage("Can't update app dependencies.");
     }
     container.resolve(ProgressService);
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
@@ -106,4 +113,37 @@ async function checkRJar() {
             tasks.executeTask(generateResourcesTask);
         })
     }
+}
+
+async function downloadDependencies(gradleService: GradleService) {
+    console.log("redownload gradle cache");
+    return gradleService.getExecutablePath().then((gradleExecutablePath) => {
+        return new Promise<void>((res, rej) => {
+            let process: ChildProcess;
+            process = spawn(gradleExecutablePath, ["--watch-fs", "--parallel", "--build-cache", "dependencies"], {
+                cwd: workspace.workspaceFolders[0].uri.fsPath,
+                shell: true
+            });
+            process.on("exit", async (code: number) => {
+                if (code === 0) {
+                    res();
+                }
+                else {
+                    rej();
+                }
+            });
+            process.on("close", async (code: number) => {
+                if (code === 0) {
+                    res();
+                }
+                else {
+                    rej();
+                }
+            });
+            process.on("error", async () => {
+                rej("Can't run gradlew dependencies");
+            });
+        })
+    })
+
 }
