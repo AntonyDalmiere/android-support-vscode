@@ -87,8 +87,10 @@ async function initialize(): Promise<InitializeResult> {
         (progress) => {
             return new Promise<void>((res) => {
                 let interval = setInterval(() => {
-                    evtEmitter.emit("fake", Math.floor(Math.random() * 3));
-                }, 3000);
+                    if (Math.random() < 0.35) {
+                        evtEmitter.emit("fake", Math.floor(Math.random() * 4));
+                    }
+                }, 3500);
                 evtEmitter.on("0", (message: string) => progress.report({ message, increment: 10 }));
                 evtEmitter.on("1", (message: string) => progress.report({ message, increment: 20 }));
                 evtEmitter.on("2", (message: string) => progress.report({ message, increment: 20 }));
