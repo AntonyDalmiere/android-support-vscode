@@ -24,7 +24,7 @@ class FileListenerService extends BaseService {
         this.progressManager.startProgress(undefined, client);
         let process: ChildProcess;
         try {
-            process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "assembleRelease"], {
+            process = spawn(await this.gradleService.getExecutablePath(), ["--watch-fs", "--parallel", "--build-cache", "processDebugResources"], {
                 cwd: workspace.workspaceFolders[0].uri.fsPath,
                 shell: true
             });
