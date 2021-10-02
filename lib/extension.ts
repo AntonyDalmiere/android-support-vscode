@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { commands, ExtensionContext, tasks, window } from 'vscode';
+import { commands, ExtensionContext, tasks, window, workspace } from 'vscode';
 import { FileListenerService } from "./Services/FileListenerService";
 import { GradleService } from "./Services/Tools/GradleService";
 import { LogService } from "./Services/LogService";
@@ -13,6 +13,8 @@ import { ApksignerService } from "./Services/Tools/ApksignerService";
 import { ILanguageClientService } from "./Services/ILanguageClientService";
 import "./Services/JavaLanguageClientService";
 import "./Services/KotlinLanguageClientService";
+import glob = require("glob");
+import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -32,7 +34,13 @@ export async function activate(context: ExtensionContext) {
         await container.resolve(GradleService).markAsExecutable();
     }
     catch (e: unknown) {
-        window.showErrorMessage((e as Error).message);
+        window.showErrorMessage("Can't interact with gradle.\n" + (e as Error).message);
+    }
+    try {
+        await checkRJar();
+    }
+    catch (e: unknown) {
+        window.showErrorMessage("Can't generate resouces.");
     }
     container.resolve(ProgressService);
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
@@ -66,4 +74,36 @@ export async function activate(context: ExtensionContext) {
 
 // this method is called when your extension is deactivated
 export function deactivate() {
+}
+
+async function checkRJar() {
+    let rJarPresent: boolean = await new Promise((res) => {
+        glob("/**/R.jar", {
+            cwd: workspace.workspaceFolders[0].uri.fsPath,
+            absolute: true,
+            root: workspace.workspaceFolders[0].uri.fsPath
+        }, (err: Error, matches: string[]) => {
+            if (err != undefined || matches.length == 0) {
+                res(false);
+            }
+            res(true);
+        })
+    });
+    console.log("R.JAR is present : " + rJarPresent);
+    if (!rJarPresent) {
+        let generateResourcesTask = await container.resolve<Promise<GenerateResourcesTask>>("GenerateResourcesTask");
+        await new Promise<void>((res, rej) => {
+            generateResourcesTask.showMessage = false;
+            generateResourcesTask.disablePreTask();
+            generateResourcesTask.onTaskFinished = function (exitCode: number) {
+                if (exitCode === 0) {
+                    res();
+                }
+                else {
+                    rej();
+                }
+            };
+            tasks.executeTask(generateResourcesTask);
+        })
+    }
 }
