@@ -131,7 +131,7 @@ async function initialize(): Promise<InitializeResult> {
     }
     evtEmitter.emit("3", "Download dependecies.");
     try {
-        await downloadDependencies(container.resolve(GradleService));
+        await downloadDependencies(container.resolve(GradleService), container.resolve(LogService));
     }
     catch (e: unknown) {
         evtEmitter.emit("end");
@@ -174,7 +174,7 @@ async function checkRJar() {
     }
 }
 
-async function downloadDependencies(gradleService: GradleService) {
+async function downloadDependencies(gradleService: GradleService, logService: LogService) {
     console.log("redownload gradle cache");
     return gradleService.getExecutablePath().then((gradleExecutablePath) => {
         return new Promise<void>((res, rej) => {
@@ -183,6 +183,8 @@ async function downloadDependencies(gradleService: GradleService) {
                 cwd: workspace.workspaceFolders[0].uri.fsPath,
                 shell: true
             });
+            process.stdout.on("data", (b: Buffer) => logService.appendLine(b.toString()));
+            process.stderr.on("data", (b: Buffer) => logService.appendLine(b.toString()));
             process.on("exit", async (code: number) => {
                 if (code === 0) {
                     res();
