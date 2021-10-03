@@ -132,6 +132,11 @@
                 "command": "android.cleanproject",
                 "title": "Android: Clean project.",
                 "enablement": "android.enabled"
+            },
+            {
+                "command": "android.generatedebugapkandinstallondevice",
+                "title": "Android: Install on device.",
+                "enablement": "android.enabled"
             }
         ],
         "submenus": [
