@@ -85,10 +85,6 @@
         "configuration": {
             "title": "Android",
             "properties": {
-                "java.home": {
-                    "type": "string",
-                    "description": "Absolute path to your Java directory"
-                },
                 "java.trace.server": {
                     "scope": "window",
                     "type": "string",
