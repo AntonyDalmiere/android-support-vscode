@@ -1,4 +1,5 @@
 import { container, registry } from "tsyringe";
+import { window } from "vscode";
 import { LogService } from "../Services/LogService";
 import { GradleService } from "../Services/Tools/GradleService";
 import { BaseTask } from "./BaseTask";
@@ -34,6 +35,9 @@ class GenerateDebugApkAndInstallOnDevice extends BaseTask {
 
     public onTaskFinished(exitCode: number | null) {
         container.resolve(LogService).appendLine("Apk builded with output code " + exitCode?.toString());
+        if (exitCode !== null && exitCode != 0) {
+            window.showWarningMessage("Can't install app on device.");
+        }
     }
 
 }
