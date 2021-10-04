@@ -93,6 +93,7 @@ async function initialize(): Promise<InitializeResult> {
                         evtEmitter.emit("fake", Math.floor(Math.random() * 4));
                     }
                 }, 3500);
+                evtEmitter.on("java", (message: string) => progress.report({ message, increment: 5 }));
                 evtEmitter.on("0", (message: string) => progress.report({ message, increment: 10 }));
                 evtEmitter.on("1", (message: string) => progress.report({ message, increment: 20 }));
                 evtEmitter.on("2", (message: string) => progress.report({ message, increment: 20 }));
@@ -106,7 +107,7 @@ async function initialize(): Promise<InitializeResult> {
             });
         });
 
-    evtEmitter.emit("", "Check Java existence.");
+    evtEmitter.emit("java", "Check Java existence.");
     try {
         if (!(await checkJava(container.resolve(LogService)))) {
             throw new Error("Can't find java at JAVA_HOME.");
