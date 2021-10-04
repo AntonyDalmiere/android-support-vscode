@@ -136,7 +136,11 @@
             {
                 "command": "android.generatedebugapkandinstallondevice",
                 "title": "Android: Install on device.",
-                "enablement": "android.enabled"
+                "enablement": "android.enabled",
+                "icon": {
+                    "light": "./icons/android_black_icon.png",
+                    "dark": "./icons/android_black_icon.png"
+                }
             }
         ],
         "submenus": [
