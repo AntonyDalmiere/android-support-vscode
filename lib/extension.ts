@@ -17,6 +17,7 @@ import glob = require("glob");
 import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
 import { ChildProcess, spawn } from "child_process";
 import { EventEmitter } from "stream";
+import * as findJavaHome from 'find-java-home';
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -105,6 +106,18 @@ async function initialize(): Promise<InitializeResult> {
             });
         });
 
+    evtEmitter.emit("", "Check Java existence.");
+    try {
+        if (!(await checkJava(container.resolve(LogService)))) {
+            throw new Error("Can't find java at JAVA_HOME.");
+        }
+    }
+    catch (e: unknown) {
+        evtEmitter.emit("end");
+        return {
+            "reason": (e as Error).message
+        };
+    }
     evtEmitter.emit("0", "Initalise gradle 1/2.");
     try {
         if (!(await container.resolve(GradleService).isToolInstalled())) {
@@ -210,4 +223,18 @@ async function downloadDependencies(gradleService: GradleService, logService: Lo
         })
     })
 
+}
+
+function checkJava(logService: LogService): Promise<boolean> {
+    return new Promise<boolean>((res) => {
+        findJavaHome({ allowJre: false }, (err, home) => {
+            if (err) {
+                res(false);
+            }
+            else {
+                logService.appendLine(`JAVA_HOME : ${home}`);
+                res(true);
+            }
+        })
+    })
 }
