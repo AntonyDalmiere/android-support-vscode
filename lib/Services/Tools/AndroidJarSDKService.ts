@@ -1,9 +1,7 @@
-import { homedir } from "os";
-import { workspace } from "vscode";
+import { container, singleton } from "tsyringe";
+import { AndroidSDKService } from "./AndroidSDKService";
 import { IToolService } from "./IToolService";
-import { env as interpolateEnvVar } from "string-env-interpolation";
 import glob = require("glob");
-import { singleton } from "tsyringe";
 
 export { AndroidJarSDKService };
 
@@ -11,12 +9,7 @@ export { AndroidJarSDKService };
 class AndroidJarSDKService extends IToolService {
     toolName: string = "android SDK";
     getExecutablePath(): Promise<string> {
-        let variableDict = process.env;
-        variableDict["HOMEDIR"] = homedir();
-        let emplacement = interpolateEnvVar(workspace.getConfiguration("android").get("sdkLocation"), variableDict);
-        if (emplacement == undefined || emplacement == "") {
-            throw new Error("Android SDK not found.");
-        }
+        let emplacement = container.resolve(AndroidSDKService).getExecutablePath();
         return new Promise<string>((res, rej) => {
             glob("/**/android.jar", {
                 cwd: emplacement,

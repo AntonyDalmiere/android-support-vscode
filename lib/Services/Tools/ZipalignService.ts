@@ -1,9 +1,8 @@
 import glob = require("glob");
-import { IToolService } from "./IToolService";
+import { container } from "tsyringe";
 import { CommandInfo } from "../../Tasks/DoubleCommandCustomTerminal";
-import { homedir } from "os";
-import { workspace } from "vscode";
-import { env as interpolateEnvVar } from "string-env-interpolation";
+import { AndroidSDKService } from "./AndroidSDKService";
+import { IToolService } from "./IToolService";
 
 
 export { ZipalignService };
@@ -12,17 +11,7 @@ class ZipalignService extends IToolService {
   public toolName: string = "zipalign";
   public getExecutablePath(): string | Promise<string> {
     return new Promise((res, rej) => {
-      let variableDict = process.env;
-      variableDict["HOMEDIR"] = homedir();
-      let androidSdkPath = interpolateEnvVar(workspace.getConfiguration("android").get("sdkLocation"), variableDict);
-      if (androidSdkPath == undefined || androidSdkPath == "") {
-        throw new Error("Android SDK not found.");
-      }
-
-      /* if androidSDK is not found , we show an error dialog. */
-      if (androidSdkPath == undefined) {
-        rej("Can't find android SDK.");
-      }
+      let androidSdkPath = container.resolve(AndroidSDKService).getExecutablePath();
       glob("/**/zipalign", {
         cwd: androidSdkPath,
         absolute: true,

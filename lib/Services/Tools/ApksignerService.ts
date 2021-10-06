@@ -1,10 +1,8 @@
 import glob = require("glob");
-import { singleton } from "tsyringe";
+import { container, singleton } from "tsyringe";
 import { CommandInfo } from "../../Tasks/DoubleCommandCustomTerminal";
 import { IToolService } from "./IToolService";
-import { env as interpolateEnvVar } from "string-env-interpolation";
-import { homedir } from "os";
-import { workspace } from "vscode";
+import { AndroidSDKService } from "./AndroidSDKService";
 
 
 export { ApksignerService };
@@ -15,13 +13,7 @@ class ApksignerService extends IToolService {
 
     public getExecutablePath(): Promise<string> {
         return new Promise((res, rej) => {
-            let variableDict = process.env;
-            variableDict["HOMEDIR"] = homedir();
-            let androidSdkPath: string = interpolateEnvVar(workspace.getConfiguration("android").get("sdkLocation"), variableDict);
-            /* if androidSDK is not found , we show an error dialog. */
-            if (androidSdkPath == undefined) {
-                rej("Can't find android SDK.");
-            }
+            let androidSdkPath = container.resolve(AndroidSDKService).getExecutablePath();
             glob("/**/apksigner", {
                 cwd: androidSdkPath,
                 absolute: true,
