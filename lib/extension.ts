@@ -97,6 +97,7 @@ async function initialize(): Promise<InitializeResult> {
                     }
                 }, 3500);
                 evtEmitter.on("java", (message: string) => progress.report({ message, increment: 5 }));
+                evtEmitter.on("androidsdk", (message: string) => progress.report({ message, increment: 5 }));
                 evtEmitter.on("0", (message: string) => progress.report({ message, increment: 10 }));
                 evtEmitter.on("1", (message: string) => progress.report({ message, increment: 20 }));
                 evtEmitter.on("2", (message: string) => progress.report({ message, increment: 20 }));
@@ -114,6 +115,24 @@ async function initialize(): Promise<InitializeResult> {
     try {
         if (!(await checkJava(container.resolve(LogService)))) {
             throw new Error("Can't find java at JAVA_HOME.");
+        }
+    }
+    catch (e: unknown) {
+        evtEmitter.emit("end");
+        return {
+            "reason": (e as Error).message
+        };
+    }
+    evtEmitter.emit("androidsdk", "Check android SDK");
+    try {
+        if (!container.resolve(AndroidJarSDKService).isToolInstalled()) {
+            throw new Error("Android.jar not found.");
+        }
+        if (!container.resolve(ApksignerService).isToolInstalled()) {
+            throw new Error("apksigner not found.");
+        }
+        if (!container.resolve(ZipalignService).isToolInstalled()) {
+            throw new Error("zipalign not found.");
         }
     }
     catch (e: unknown) {
