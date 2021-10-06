@@ -3,6 +3,8 @@ import { workspace } from "vscode";
 import { IToolService } from "./IToolService";
 import { env as interpolateEnvVar } from "string-env-interpolation";
 import { singleton } from "tsyringe";
+import { promises as fs } from "fs"
+import { constants } from 'fs';
 
 export { AndroidSDKService };
 
@@ -18,5 +20,24 @@ class AndroidSDKService extends IToolService {
         }
         return emplacement;
     }
+    public markAsExecutable(): Promise<void> {
+        throw new CantMarkAsExecutableError();
+    }
 
+    public async isToolInstalled(): Promise<boolean> {
+        try {
+            await fs.access(this.getExecutablePath());
+            return true;
+        }
+        catch (_) {
+            return false;
+        }
+    }
+
+}
+
+class CantMarkAsExecutableError extends Error {
+    constructor() {
+        super("Can't mark tool as executable. Maybe it's not a file.");
+    }
 }
