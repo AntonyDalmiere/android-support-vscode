@@ -5,14 +5,14 @@ import { glob } from 'glob';
 import { homedir } from "os";
 import * as Path from "path";
 import { platform } from "process";
-import { singleton } from "tsyringe";
+import { container, singleton } from "tsyringe";
 import { workspace } from "vscode";
 import { RjarError } from "../../Error/RjarError";
 import { IToolService } from "./IToolService";
 import { ProgressService } from "../ProgressService";
 import { env as interpolateEnvVar } from "string-env-interpolation";
-import { AndroidSDKNotfoundError } from "../../Error/AndroidSDKNotfoundError";
 import { GradleNotFoundError } from "../../Error/GradleNotFoundError";
+import { AndroidJarSDKService } from "./AndroidJarSDKService";
 
 export { GradleService };
 
@@ -44,27 +44,9 @@ class GradleService extends IToolService {
      */
     public async getNewClasspath(progressManager: ProgressService): Promise<Array<string>> {
 
+        let androidJarSDKService = container.resolve(AndroidJarSDKService);
         /* Find android.jar location. */
-        let p1 = new Promise<string[]>((res, rej) => {
-            /* the path of the android sdk */
-            let androidSdkPath: string = IToolService.getAndroidSDKPath();
-
-            /* if androidSDK is not found , we show an error dialog. */
-            if (androidSdkPath == undefined) {
-                rej(new AndroidSDKNotfoundError("Can't locate android SDK."));
-            }
-            glob("/**/android.jar", {
-                cwd: androidSdkPath,
-                absolute: true,
-                root: androidSdkPath
-            }, (err: Error, matches: string[]) => {
-                if (err != undefined || matches.length == 0) {
-                    rej(new AndroidSDKNotfoundError(`Can't locate android.jar in ${androidSdkPath?.toString()}.`));
-                }
-                /* Add each android.jar in classpath. */
-                res(matches);
-            });
-        });
+        let p1 = androidJarSDKService.getExecutablePath();
 
         let p2 = new Promise<string[]>((res, rej) => {
             /* Find the gradle home. */
@@ -101,7 +83,7 @@ class GradleService extends IToolService {
             });
         });
         try {
-            let [a, b, c]: [string[], string[], string[]] = (await Promise.all([p1, p2, p3]));
+            let [a, b, c]: [string, string[], string[]] = (await Promise.all([p1, p2, p3]));
             return [...a, ...b, ...c];
         }
         catch (e) {

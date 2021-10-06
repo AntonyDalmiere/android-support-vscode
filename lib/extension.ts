@@ -19,6 +19,7 @@ import { ChildProcess, spawn } from "child_process";
 import { EventEmitter } from "stream";
 import * as findJavaHome from 'find-java-home';
 import { AndroidJarSDKService } from "./Services/Tools/AndroidJarSDKService";
+import { ZipalignService } from "./Services/Tools/ZipalignService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -31,6 +32,7 @@ export async function activate(context: ExtensionContext) {
     container.register<ProgressService>(ProgressService, { useClass: ProgressService }, { lifecycle: Lifecycle.Singleton });
     container.register<FileListenerService>(FileListenerService, { useClass: FileListenerService }, { lifecycle: Lifecycle.Singleton });
     container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
+    container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
     container.register<AndroidJarSDKService>(AndroidJarSDKService, { useClass: AndroidJarSDKService }, { lifecycle: Lifecycle.Singleton });
 
     let intializeResult: InitializeResult = await initialize();
@@ -40,7 +42,6 @@ export async function activate(context: ExtensionContext) {
     }
 
     container.resolve(ProgressService);
-    container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
 
 
     commands.executeCommand('setContext', 'android.enabled', true);
