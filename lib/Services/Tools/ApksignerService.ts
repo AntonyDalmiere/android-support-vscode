@@ -14,7 +14,7 @@ class ApksignerService extends IToolService {
     public getExecutablePath(): Promise<string> {
         return new Promise((res, rej) => {
             let androidSdkPath = container.resolve(AndroidSDKService).getExecutablePath();
-            glob("/**/apksigner", {
+            glob("/**/apksigner?(.bat|.exe)", {
                 cwd: androidSdkPath,
                 absolute: true,
                 root: androidSdkPath

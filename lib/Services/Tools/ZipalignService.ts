@@ -12,7 +12,7 @@ class ZipalignService extends IToolService {
   public getExecutablePath(): string | Promise<string> {
     return new Promise((res, rej) => {
       let androidSdkPath = container.resolve(AndroidSDKService).getExecutablePath();
-      glob("/**/zipalign", {
+      glob("/**/zipalign?(.bat|.exe)", {
         cwd: androidSdkPath,
         absolute: true,
         root: androidSdkPath
