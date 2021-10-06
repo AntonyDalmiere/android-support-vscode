@@ -20,6 +20,7 @@ import { EventEmitter } from "stream";
 import * as findJavaHome from 'find-java-home';
 import { AndroidJarSDKService } from "./Services/Tools/AndroidJarSDKService";
 import { ZipalignService } from "./Services/Tools/ZipalignService";
+import { AndroidSDKService } from "./Services/Tools/AndroidSDKService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -34,6 +35,7 @@ export async function activate(context: ExtensionContext) {
     container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
     container.register<AndroidJarSDKService>(AndroidJarSDKService, { useClass: AndroidJarSDKService }, { lifecycle: Lifecycle.Singleton });
+    container.register<AndroidSDKService>(AndroidSDKService, { useClass: AndroidSDKService }, { lifecycle: Lifecycle.Singleton });
 
     let intializeResult: InitializeResult = await initialize();
     if (isError(intializeResult)) {
@@ -126,6 +128,9 @@ async function initialize(): Promise<InitializeResult> {
     }
     evtEmitter.emit("androidsdk", "Check android SDK");
     try {
+        if (!container.resolve(AndroidSDKService).isToolInstalled()) {
+            throw new Error("Android SDK not found.");
+        }
         if (!container.resolve(AndroidJarSDKService).isToolInstalled()) {
             throw new Error("Android.jar not found.");
         }
