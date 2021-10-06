@@ -18,6 +18,7 @@ import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
 import { ChildProcess, spawn } from "child_process";
 import { EventEmitter } from "stream";
 import * as findJavaHome from 'find-java-home';
+import { AndroidJarSDKService } from "./Services/Tools/AndroidJarSDKService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -30,6 +31,8 @@ export async function activate(context: ExtensionContext) {
     container.register<ProgressService>(ProgressService, { useClass: ProgressService }, { lifecycle: Lifecycle.Singleton });
     container.register<FileListenerService>(FileListenerService, { useClass: FileListenerService }, { lifecycle: Lifecycle.Singleton });
     container.register<GradleService>(GradleService, { useClass: GradleService }, { lifecycle: Lifecycle.Singleton });
+    container.register<AndroidJarSDKService>(AndroidJarSDKService, { useClass: AndroidJarSDKService }, { lifecycle: Lifecycle.Singleton });
+
     let intializeResult: InitializeResult = await initialize();
     if (isError(intializeResult)) {
         window.showErrorMessage("FATAL ERROR : " + intializeResult.reason);
