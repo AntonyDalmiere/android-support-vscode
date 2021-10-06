@@ -4,7 +4,6 @@ import { IToolService } from "./IToolService";
 import { env as interpolateEnvVar } from "string-env-interpolation";
 import { singleton } from "tsyringe";
 import { promises as fs } from "fs"
-import { constants } from 'fs';
 
 export { AndroidSDKService };
 
