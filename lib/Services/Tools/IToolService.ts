@@ -1,7 +1,7 @@
 import { spawn } from "child_process";
 import { workspace } from "vscode";
 import { BaseService } from "../BaseService";
-
+import * as which from "which";
 export { IToolService };
 
 abstract class IToolService extends BaseService {
@@ -29,6 +29,15 @@ abstract class IToolService extends BaseService {
     public markAsExecutable(): Promise<void> {
         return Promise.resolve(this.getExecutablePath()).then((executablePath) => {
             new Promise<void>((res, rej) => {
+                try {
+                    //ensure we are on a system that support chmod
+                    which.sync("chmod");
+                }
+                catch (_) {
+                    //If it's not(ex: windows) , just quit the promise
+                    res();
+                    return;
+                }
                 let process = spawn("chmod", ["+x", executablePath], {
                     cwd: workspace.workspaceFolders[0].uri.fsPath
                 });
