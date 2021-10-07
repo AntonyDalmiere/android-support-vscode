@@ -21,6 +21,7 @@ import * as findJavaHome from 'find-java-home';
 import { AndroidJarSDKService } from "./Services/Tools/AndroidJarSDKService";
 import { ZipalignService } from "./Services/Tools/ZipalignService";
 import { AndroidSDKService } from "./Services/Tools/AndroidSDKService";
+import { AdbService } from "./Services/Tools/AdbService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -36,6 +37,8 @@ export async function activate(context: ExtensionContext) {
     container.register<ApksignerService>(ApksignerService, { useClass: ApksignerService }, { lifecycle: Lifecycle.Singleton });
     container.register<AndroidJarSDKService>(AndroidJarSDKService, { useClass: AndroidJarSDKService }, { lifecycle: Lifecycle.Singleton });
     container.register<AndroidSDKService>(AndroidSDKService, { useClass: AndroidSDKService }, { lifecycle: Lifecycle.Singleton });
+    container.register<AdbService>(AdbService, { useClass: AdbService }, { lifecycle: Lifecycle.Singleton });
+
 
     let intializeResult: InitializeResult = await initialize();
     if (isError(intializeResult)) {
@@ -139,6 +142,9 @@ async function initialize(): Promise<InitializeResult> {
         }
         if (!container.resolve(ZipalignService).isToolInstalled()) {
             throw new Error("zipalign not found.");
+        }
+        if (!container.resolve(AdbService).isToolInstalled()) {
+            throw new Error("adb not found.");
         }
     }
     catch (e: unknown) {

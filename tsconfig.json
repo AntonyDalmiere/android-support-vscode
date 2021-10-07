@@ -10,7 +10,7 @@
 		"rootDir": ".",
 		"outDir": "out",
 		"lib": [
-			"es2016"
+			"es2021"
 		],
 		"sourceMap": true,
 		"experimentalDecorators": true,
