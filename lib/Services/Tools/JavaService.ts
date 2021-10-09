@@ -1,0 +1,28 @@
+import findJavaHome = require("find-java-home");
+import { glob } from "glob";
+import { singleton } from "tsyringe";
+import { IToolService } from "./IToolService";
+
+export { JavaService };
+
+@singleton()
+class JavaService extends IToolService {
+    toolName: string = "java";
+    getExecutablePath(): Promise<string> {
+        return new Promise<string>((res, rej) => {
+            findJavaHome({ allowJre: false }, (err, home: string) => {
+                if (err) {
+                    rej("Can't find java");
+                }
+                else {
+                    glob("bin/java?(.exe)", { cwd: home, absolute: true }, (err, matches) => {
+                        if (err || matches.length == 0) {
+                            rej("Java installation corrupted.");
+                        }
+                        res(matches[0]);
+                    });
+                }
+            })
+        });
+    };
+}
