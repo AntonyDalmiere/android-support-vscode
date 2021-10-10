@@ -1,6 +1,7 @@
 import findJavaHome = require("find-java-home");
 import { glob } from "glob";
-import { singleton } from "tsyringe";
+import { container, singleton } from "tsyringe";
+import { LogService } from "../LogService";
 import { IToolService } from "./IToolService";
 
 export { JavaService };
