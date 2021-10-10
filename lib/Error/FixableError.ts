@@ -5,9 +5,9 @@ abstract class FixableError extends Error {
     public possibleFix: ClickableOption;
 }
 
-type ClickableOption = [
+type ClickableOption = Array<
     {
         name: string,
-        callback: () => void
+        callback: () => Promise<void>
     }
-]
+>;
