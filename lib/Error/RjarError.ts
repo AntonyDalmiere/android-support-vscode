@@ -9,7 +9,7 @@ class RjarError extends FixableError {
     public possibleFix: ClickableOption = [
         {
             name: "Rebuild project",
-            callback: function () {
+            callback: async function () {
                 container.resolve<Promise<GenerateResourcesTask>>("GenerateResourcesTask")
                     .then(function (generateResourcesTask) {
                         generateResourcesTask.showMessage = false;
