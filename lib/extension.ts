@@ -17,12 +17,12 @@ import glob = require("glob");
 import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
 import { ChildProcess, spawn } from "child_process";
 import { EventEmitter } from "stream";
-import * as findJavaHome from 'find-java-home';
 import { AndroidJarSDKService } from "./Services/Tools/AndroidJarSDKService";
 import { ZipalignService } from "./Services/Tools/ZipalignService";
 import { AndroidSDKService } from "./Services/Tools/AndroidSDKService";
 import { AdbService } from "./Services/Tools/AdbService";
 import { JavaService } from "./Services/Tools/JavaService";
+import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -40,6 +40,7 @@ export async function activate(context: ExtensionContext) {
     container.register<AndroidSDKService>(AndroidSDKService, { useClass: AndroidSDKService }, { lifecycle: Lifecycle.Singleton });
     container.register<AdbService>(AdbService, { useClass: AdbService }, { lifecycle: Lifecycle.Singleton });
     container.register<JavaService>(JavaService, { useClass: JavaService }, { lifecycle: Lifecycle.Singleton });
+    container.register<GuiSdkManagerService>(GuiSdkManagerService, { useClass: GuiSdkManagerService }, { lifecycle: Lifecycle.Singleton });
 
 
     let intializeResult: InitializeResult = await initialize();
