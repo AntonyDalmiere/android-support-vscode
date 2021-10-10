@@ -85,17 +85,6 @@
         "configuration": {
             "title": "Android",
             "properties": {
-                "java.trace.server": {
-                    "scope": "window",
-                    "type": "string",
-                    "enum": [
-                        "off",
-                        "messages",
-                        "verbose"
-                    ],
-                    "default": "off",
-                    "description": "Traces the communication between VSCode and the language server."
-                },
                 "android.sdkLocation": {
                     "description": "Absolute path to the directory where android.jar is located. This setting traverse directory recursively.",
                     "type": "string",
