@@ -23,6 +23,11 @@ import { AndroidSDKService } from "./Services/Tools/AndroidSDKService";
 import { AdbService } from "./Services/Tools/AdbService";
 import { JavaService } from "./Services/Tools/JavaService";
 import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
+import { FixableError } from "./Error/FixableError";
+import { JavaNotFoundError } from "./Error/JavaNotFoundError";
+import { AndroidSDKNotfoundError } from "./Error/AndroidSDKNotfoundError";
+import { AndroidComponentNotfoundError } from "./Error/AndroidComponentNotfoundError";
+import { RjarError } from "./Error/RjarError";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -45,7 +50,21 @@ export async function activate(context: ExtensionContext) {
 
     let intializeResult: InitializeResult = await initialize();
     if (isError(intializeResult)) {
-        window.showErrorMessage("FATAL ERROR : " + intializeResult.reason);
+        if (isFixableError(intializeResult)) {
+            let userOption = intializeResult.possibleFix;
+            let labelList: string[] = userOption.map(option => option.name);
+            await window.showWarningMessage(intializeResult.message, ...labelList)
+                .then((userChoice: string) => {
+                    let matchingOpt = userOption.filter(option => option.name === userChoice);
+                    if (matchingOpt.length == 0) {
+                        return Promise.resolve();
+                    }
+                    return matchingOpt[0].callback();
+                });
+        }
+        else {
+            window.showErrorMessage(intializeResult.message);
+        }
         return;
     }
 
@@ -85,9 +104,7 @@ export function deactivate() {
 }
 
 type InitialieationSucces = "ok";
-type InitialieationFailure = {
-    reason: string
-};
+type InitialieationFailure = Error;
 type InitializeResult = InitialieationSucces | InitialieationFailure;
 
 function isOk(initializeResult: InitializeResult): initializeResult is InitialieationSucces {
@@ -95,6 +112,9 @@ function isOk(initializeResult: InitializeResult): initializeResult is Initialie
 }
 function isError(initializeResult: InitializeResult): initializeResult is InitialieationFailure {
     return !isOk(initializeResult);
+}
+function isFixableError(initializeResult: InitialieationFailure): initializeResult is FixableError {
+    return "possibleFix" in initializeResult;
 }
 async function initialize(): Promise<InitializeResult> {
     let evtEmitter = new EventEmitter();
@@ -107,7 +127,7 @@ async function initialize(): Promise<InitializeResult> {
                     }
                 }, 3500);
                 evtEmitter.on("java", (message: string) => progress.report({ message, increment: 5 }));
-                evtEmitter.on("androidsdk", (message: string) => progress.report({ message, increment: 5 }));
+                evtEmitter.on("androidsdk", (message: string) => progress.report({ message, increment: 3 }));
                 evtEmitter.on("0", (message: string) => progress.report({ message, increment: 10 }));
                 evtEmitter.on("1", (message: string) => progress.report({ message, increment: 20 }));
                 evtEmitter.on("2", (message: string) => progress.report({ message, increment: 20 }));
@@ -129,50 +149,55 @@ async function initialize(): Promise<InitializeResult> {
     }
     catch (e: unknown) {
         evtEmitter.emit("end");
-        return {
-            "reason": (e as Error).message
-        };
+        return new JavaNotFoundError((e as Error).message);
     }
-    evtEmitter.emit("androidsdk", "Check android SDK");
+    evtEmitter.emit("androidsdk", "Check android SDK 1/4");
     try {
-        if (!container.resolve(AndroidSDKService).isToolInstalled()) {
+        if (!(await container.resolve(AndroidSDKService).isToolInstalled())) {
             throw new Error("Android SDK not found.");
         }
-        if (!container.resolve(AndroidJarSDKService).isToolInstalled()) {
+    }
+    catch (e: unknown) {
+        evtEmitter.emit("end");
+        return new AndroidSDKNotfoundError((e as Error).message);
+    }
+
+    try {
+        if (!(await container.resolve(AndroidJarSDKService).isToolInstalled())) {
             throw new Error("Android.jar not found.");
         }
-        if (!container.resolve(ApksignerService).isToolInstalled()) {
+        evtEmitter.emit("androidsdk", "Check android SDK 2/4");
+        if (!(await container.resolve(ApksignerService).isToolInstalled())) {
             throw new Error("apksigner not found.");
         }
-        if (!container.resolve(ZipalignService).isToolInstalled()) {
+        evtEmitter.emit("androidsdk", "Check android SDK 3/4");
+
+        if (!(await container.resolve(ZipalignService).isToolInstalled())) {
             throw new Error("zipalign not found.");
         }
-        if (!container.resolve(AdbService).isToolInstalled()) {
+        evtEmitter.emit("androidsdk", "Check android SDK 4/4");
+        console.log(await container.resolve(AdbService).getExecutablePath());
+        if (!(await container.resolve(AdbService).isToolInstalled())) {
             throw new Error("adb not found.");
         }
     }
     catch (e: unknown) {
         evtEmitter.emit("end");
-        return {
-            "reason": (e as Error).message
-        };
+        return new AndroidComponentNotfoundError((e as Error).message);
     }
+
     evtEmitter.emit("0", "Initalise gradle 1/2.");
     try {
         if (!(await container.resolve(GradleService).isToolInstalled())) {
             evtEmitter.emit("end");
-            return {
-                "reason": "Gradle not found in the project."
-            }
+            return new Error("Gradle not found in the project.");
         }
         evtEmitter.emit("1", "Initalise gradle 2/2.");
         await container.resolve(GradleService).markAsExecutable();
     }
     catch (e: unknown) {
         evtEmitter.emit("end");
-        return {
-            "reason": "Can't interact with gradle.\n" + (e as Error).message
-        }
+        return new Error("Can't interact with gradle.\n" + (e as Error).message);
     }
     evtEmitter.emit("2", "Generate resources.");
     try {
@@ -180,9 +205,7 @@ async function initialize(): Promise<InitializeResult> {
     }
     catch (e: unknown) {
         evtEmitter.emit("end");
-        return {
-            "reason": "Can't generate resouces."
-        };
+        return new RjarError("Can't generate resouces.");
     }
     evtEmitter.emit("3", "Download dependecies.");
     try {
@@ -190,9 +213,7 @@ async function initialize(): Promise<InitializeResult> {
     }
     catch (e: unknown) {
         evtEmitter.emit("end");
-        return {
-            "reason": "Can't update app dependencies."
-        };
+        return new Error("Can't update app dependencies.");
     }
     evtEmitter.emit("end");
     return "ok";
