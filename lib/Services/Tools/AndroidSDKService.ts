@@ -2,8 +2,9 @@ import { homedir } from "os";
 import { workspace } from "vscode";
 import { IToolService } from "./IToolService";
 import { env as interpolateEnvVar } from "string-env-interpolation";
-import { singleton } from "tsyringe";
+import { container, singleton } from "tsyringe";
 import { promises as fs } from "fs"
+import { LogService } from "../LogService";
 
 export { AndroidSDKService };
 
@@ -26,6 +27,7 @@ class AndroidSDKService extends IToolService {
     public async isToolInstalled(): Promise<boolean> {
         try {
             await fs.access(this.getExecutablePath());
+            container.resolve(LogService).appendLine(`Android sdk folder at : ${this.getExecutablePath()}`);
             return true;
         }
         catch (_) {
