@@ -126,8 +126,14 @@
                     "light": "./icons/android_start.png",
                     "dark": "./icons/android_start.png"
                 }
-                    "light": "./icons/android_black_icon.png",
-                    "dark": "./icons/android_black_icon.png"
+            },
+            {
+                "command": "android.launchsdkmanagergui",
+                "title": "Android: Manage SDK.",
+                "enablement": "android.enabled",
+                "icon": {
+                    "light": "./icons/android_manage.png",
+                    "dark": "./icons/android_manage.png"
                 }
             }
         ],
