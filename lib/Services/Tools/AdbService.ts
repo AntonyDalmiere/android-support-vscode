@@ -3,6 +3,7 @@ import { container, singleton } from "tsyringe";
 import { AndroidSDKService } from "./AndroidSDKService";
 import { IToolService } from "./IToolService";
 import * as which from "which";
+import * as any from "promise.any";
 
 export { AdbService };
 
@@ -25,7 +26,7 @@ class AdbService extends IToolService {
             });
         });
         let pathLocation: Promise<string> = which("adb");
-        return Promise.any([androidSdlLocationPath, pathLocation]);
+        return any([androidSdlLocationPath, pathLocation]);
     }
 
 }
