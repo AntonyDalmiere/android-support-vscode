@@ -18,37 +18,41 @@ class GuiSdkManagerService extends IToolService {
     }
 
     public async launch() {
-        let java_path = await container.resolve(JavaService).getExecutablePath();
+        return new Promise<void>(async (res) => {
+            let java_path = await container.resolve(JavaService).getExecutablePath();
 
-        // let toolsdir = resolve(dirname(this.getExecutablePath()), "..");
-        let toolsdir = resolve(container.resolve(AndroidSDKService).getExecutablePath(), "tools");
-        let arch = (await new Promise<string>((res) => {
-            let archqueryResult: string = "";
-            let archqueryProcess: ChildProcess = spawn(java_path, [
-                "-jar",
-                resolve(dirname(this.getExecutablePath()), "archquery.jar")
-            ], { shell: true });
-            archqueryProcess.stdout.on("data", (buffer: Buffer) => { archqueryResult += buffer.toString() });
-            archqueryProcess.stderr.on("data", (buffer: Buffer) => { archqueryResult += buffer.toString() });
-            archqueryProcess.on("exit", () => { res(archqueryResult) });
-        })).trim();
-        let swtPath: string = resolve(dirname(this.getExecutablePath()), arch, "swt.jar");
-        let classpaths: Array<string> = [
-            this.getExecutablePath(),
-            resolve(dirname(this.getExecutablePath()), "swtmenubar.jar"),
-            swtPath
-        ];
+            // let toolsdir = resolve(dirname(this.getExecutablePath()), "..");
+            let toolsdir = resolve(container.resolve(AndroidSDKService).getExecutablePath(), "tools");
+            let arch = (await new Promise<string>((res) => {
+                let archqueryResult: string = "";
+                let archqueryProcess: ChildProcess = spawn(java_path, [
+                    "-jar",
+                    resolve(dirname(this.getExecutablePath()), "archquery.jar")
+                ], { shell: true });
+                archqueryProcess.stdout.on("data", (buffer: Buffer) => { archqueryResult += buffer.toString() });
+                archqueryProcess.stderr.on("data", (buffer: Buffer) => { archqueryResult += buffer.toString() });
+                archqueryProcess.on("exit", () => { res(archqueryResult) });
+            })).trim();
+            let swtPath: string = resolve(dirname(this.getExecutablePath()), arch, "swt.jar");
+            let classpaths: Array<string> = [
+                this.getExecutablePath(),
+                resolve(dirname(this.getExecutablePath()), "swtmenubar.jar"),
+                swtPath
+            ];
 
-        let args = [
-            "-Dcom.android.sdkmanager.toolsdir=" + toolsdir,
-            "-classpath",
-            "\"" + classpaths.join(":") + "\"",
-            "com.android.sdkmanager.Main"
-        ];
-        let a = spawn(java_path, args, { shell: true });
-        a.stdout.on("data", (b: Buffer) => console.log(b.toString()));
-        a.stderr.on("data", (b: Buffer) => console.log(b.toString()));
-        console.log(args.join(" "));
-    };
+            let args = [
+                "-Dcom.android.sdkmanager.toolsdir=" + toolsdir,
+                "-classpath",
+                "\"" + classpaths.join(":") + "\"",
+                "com.android.sdkmanager.Main"
+            ];
+            let a = spawn(java_path, args, { shell: true });
+            // a.stdout.on("data", (b: Buffer) => console.log(b.toString()));
+            // a.stderr.on("data", (b: Buffer) => console.log(b.toString()));
+            // console.log(args.join(" "));
+            a.on("close", () => { res })
+        });
+    }
+
 }
 
