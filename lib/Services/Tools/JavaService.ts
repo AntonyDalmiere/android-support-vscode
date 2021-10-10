@@ -19,6 +19,7 @@ class JavaService extends IToolService {
                         if (err || matches.length == 0) {
                             rej("Java installation corrupted.");
                         }
+                        container.resolve(LogService).appendLine("Java found at : " + matches[0]);
                         res(matches[0]);
                     });
                 }
