@@ -122,7 +122,7 @@ async function initialize(): Promise<InitializeResult> {
 
     evtEmitter.emit("java", "Check Java existence.");
     try {
-        if (!(await checkJava(container.resolve(LogService)))) {
+        if (!(await container.resolve(JavaService).isToolInstalled())) {
             throw new Error("Can't find java at JAVA_HOME.");
         }
     }
@@ -261,18 +261,4 @@ async function downloadDependencies(gradleService: GradleService, logService: Lo
         })
     })
 
-}
-
-function checkJava(logService: LogService): Promise<boolean> {
-    return new Promise<boolean>((res) => {
-        findJavaHome({ allowJre: false }, (err, home) => {
-            if (err) {
-                res(false);
-            }
-            else {
-                logService.appendLine(`JAVA_HOME : ${home}`);
-                res(true);
-            }
-        })
-    })
 }
