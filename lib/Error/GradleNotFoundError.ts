@@ -7,8 +7,8 @@ class GradleNotFoundError extends FixableError {
     public possibleFix: ClickableOption = [
         {
             name: "Set home path path",
-            callback: function () {
-                commands.executeCommand("workbench.action.openSettings", "android.gradleHome");
+            callback: async function () {
+                await commands.executeCommand("workbench.action.openSettings", "android.gradleHome");
             }
         }
     ];
