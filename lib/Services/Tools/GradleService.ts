@@ -84,7 +84,7 @@ class GradleService extends IToolService {
         });
         try {
             let [a, b, c]: [string, string[], string[]] = (await Promise.all([p1, p2, p3]));
-            return [...a, ...b, ...c];
+            return [a, ...b, ...c];
         }
         catch (e) {
             progressManager.cancelProgress(e);
