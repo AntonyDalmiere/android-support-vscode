@@ -80,6 +80,10 @@
             {
                 "language": "java",
                 "path": "./snippets/java.json"
+            },
+            {
+                "language": "kotlin",
+                "path": "./snippets/kotlin.json"
             }
         ],
         "configuration": {
