@@ -132,8 +132,8 @@
                 "title": "Android: Manage SDK.",
                 "enablement": "android.enabled",
                 "icon": {
-                    "light": "./icons/android_manage.png",
-                    "dark": "./icons/android_manage.png"
+                    "light": "./icons/android_manage.svg",
+                    "dark": "./icons/android_manage.svg"
                 }
             }
         ],
