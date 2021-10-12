@@ -148,12 +148,6 @@
             }
         ],
         "menus": {
-            "explorer/context": [
-                {
-                    "submenu": "android",
-                    "when": "android.enabled"
-                }
-            ],
             "android": [
                 {
                     "command": "android.builddebugapk"
@@ -178,6 +172,10 @@
                     "when": "android.enabled",
                     "command": "android.launchsdkmanagergui",
                     "group": "navigation"
+                },
+                {
+                    "submenu": "android",
+                    "when": "android.enabled"
                 }
             ]
         }
