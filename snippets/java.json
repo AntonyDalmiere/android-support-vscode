@@ -1,21 +1,49 @@
 {
-    "Array For Loop": {
-        "prefix": "fora",
+    "Activity": {
+        "prefix": "class",
         "body": [
-            "for (var ${1:i} = 0; ${1:i} < ${2:array}.length; ${1:i}++) {",
-            "    var ${3:each} = ${2:array}[${1:i}];",
-            "    $0",
+            "import androidx.appcompat.app.AppCompatActivity;",
+            "import android.content.Intent;",
+            "import android.os.Bundle;",
+            "import android.view.View;",
+            "",
+            "",
+            "public class ${TM_FILENAME_BASE:MyActivity} extends AppCompatActivity {",
+            "   @Override",
+            "   protected void onCreate(Bundle savedInstanceState) {",
+            "       super.onCreate(savedInstanceState);",
+            "       setContentView(R.layout.activity_main);",
+            "   }",
             "}"
         ],
-        "description": "Array For Loop"
+        "description": "Create an empty activity."
     },
-    "For Comprehension": {
-        "prefix": "for",
+    "Service": {
+        "prefix": "class",
         "body": [
-            "for (var ${1:each} : ${2:collection}) {",
-            "    $0",
+            "import android.app.Service;",
+            "import android.content.Intent;",
+            "android.os.IBinder;",
+            "",
+            "",
+            "public class ${TM_FILENAME_BASE:MyService} extends ${1|Service,JobService,AccessibilityService,AutofillService,IntentService|} {",
+            "    @Override",
+            "    public void onCreate() {",
+            "      super.onCreate();",
+            "    }",
+            "",
+            "    @Override",
+            "    public int onStartCommand(Intent intent, int flags, int startId) {",
+            "       //Do some stuff here",
+            "        return ${2|START_STICKY,START_NOT_STICKY,START_REDELIVER_INTENT,START_STICKY_COMPATIBILITY|};",
+            "    }",
+            "",
+            "    @Override",
+            "    IBinder onBind(intent: Intent) {",
+            "        return null;",
+            "    }",
             "}"
         ],
-        "description": "For Comprehension"
+        "description": "Create an empty service."
     }
 }
