@@ -151,7 +151,7 @@ async function initialize(): Promise<InitializeResult> {
         evtEmitter.emit("end");
         return new JavaNotFoundError((e as Error).message);
     }
-    evtEmitter.emit("androidsdk", "Check android SDK 1/4");
+    evtEmitter.emit("androidsdk", "Check android SDK ⭘");
     try {
         if (!(await container.resolve(AndroidSDKService).isToolInstalled())) {
             throw new Error("Android SDK not found.");
@@ -166,16 +166,16 @@ async function initialize(): Promise<InitializeResult> {
         if (!(await container.resolve(AndroidJarSDKService).isToolInstalled())) {
             throw new Error("Android.jar not found.");
         }
-        evtEmitter.emit("androidsdk", "Check android SDK 2/4");
+        evtEmitter.emit("androidsdk", "Check android SDK ◔");
         if (!(await container.resolve(ApksignerService).isToolInstalled())) {
             throw new Error("apksigner not found.");
         }
-        evtEmitter.emit("androidsdk", "Check android SDK 3/4");
+        evtEmitter.emit("androidsdk", "Check android SDK ◑");
 
         if (!(await container.resolve(ZipalignService).isToolInstalled())) {
             throw new Error("zipalign not found.");
         }
-        evtEmitter.emit("androidsdk", "Check android SDK 4/4");
+        evtEmitter.emit("androidsdk", "Check android SDK ◕");
         console.log(await container.resolve(AdbService).getExecutablePath());
         if (!(await container.resolve(AdbService).isToolInstalled())) {
             throw new Error("adb not found.");
