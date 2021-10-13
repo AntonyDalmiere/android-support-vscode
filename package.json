@@ -20,7 +20,8 @@
     ],
     "keywords": [
         "android",
-        "java"
+        "java",
+        "kotlin"
     ],
     "activationEvents": [
         "workspaceContains:**/AndroidManifest.xml"
