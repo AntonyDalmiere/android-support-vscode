@@ -1,7 +1,7 @@
 {
     "name": "android-support",
     "displayName": "Android Full Support",
-    "description": "Provide linting, syntax highlighting,run,autocomplete,symbol hover,go to implementation and more...",
+    "description": "Provide building, linting, syntax highlighting,run,autocomplete,symbol hover,go to implementation and more for Android native development.",
     "icon": "icon.png",
     "version": "0.1.0",
     "publisher": "AntonyDalmiere",
