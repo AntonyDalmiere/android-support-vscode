@@ -16,7 +16,9 @@
     "categories": [
         "Snippets",
         "Programming Languages",
-        "Linters"
+        "Linters",
+        "Formatters",
+        "Language Packs"
     ],
     "keywords": [
         "android",
