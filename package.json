@@ -1,6 +1,6 @@
 {
     "name": "android-support",
-    "displayName": "Android Development Support",
+    "displayName": "Android Full Support",
     "description": "Provide linting, syntax highlighting,run,autocomplete,symbol hover,go to implementation and more...",
     "icon": "icon.png",
     "version": "0.1.0",
