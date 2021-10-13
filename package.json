@@ -169,12 +169,12 @@
                 {
                     "when": "android.enabled",
                     "command": "android.generatedebugapkandinstallondevice",
-                    "group": "navigation"
+                    "group": "1_run"
                 },
                 {
                     "when": "android.enabled",
                     "command": "android.launchsdkmanagergui",
-                    "group": "navigation"
+                    "group": "1_run"
                 },
                 {
                     "submenu": "android",
