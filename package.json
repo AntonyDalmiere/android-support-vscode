@@ -142,6 +142,11 @@
                     "light": "./icons/android_manage.svg",
                     "dark": "./icons/android_manage.svg"
                 }
+            },
+            {
+                "command": "android.createactivity",
+                "title": "New Activity",
+                "enablement": "android.enabled"
             }
         ],
         "submenus": [
@@ -151,6 +156,12 @@
             }
         ],
         "menus": {
+            "commandPalette": [
+                {
+                    "command": "android.createactivity",
+                    "when": "false"
+                }
+            ],
             "android": [
                 {
                     "command": "android.builddebugapk"
@@ -169,7 +180,7 @@
                 {
                     "when": "android.enabled",
                     "command": "android.generatedebugapkandinstallondevice",
-                    "group": "1_run"
+                    "group": "navigation"
                 },
                 {
                     "when": "android.enabled",
@@ -179,6 +190,13 @@
                 {
                     "submenu": "android",
                     "when": "android.enabled"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "when": "explorerResourceIsFolder",
+                    "group": "navigation@3",
+                    "command": "android.createactivity"
                 }
             ]
         }
