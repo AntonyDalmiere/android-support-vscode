@@ -29,6 +29,7 @@ import { AndroidSDKNotfoundError } from "./Error/AndroidSDKNotfoundError";
 import { AndroidComponentNotfoundError } from "./Error/AndroidComponentNotfoundError";
 import { RjarError } from "./Error/RjarError";
 import { NewActivity } from "./Command/NewActivity";
+import { NewService } from "./Command/NewService";
 const COMMAND_ID_PREFIX = "android";
 
 
@@ -48,6 +49,7 @@ export async function activate(context: ExtensionContext) {
     container.register<JavaService>(JavaService, { useClass: JavaService }, { lifecycle: Lifecycle.Singleton });
     container.register<GuiSdkManagerService>(GuiSdkManagerService, { useClass: GuiSdkManagerService }, { lifecycle: Lifecycle.Singleton });
     container.register<NewActivity>(NewActivity, { useClass: NewActivity }, { lifecycle: Lifecycle.Singleton });
+    container.register<NewService>(NewService, { useClass: NewService }, { lifecycle: Lifecycle.Singleton });
 
     let intializeResult: InitializeResult = await initialize();
     if (isError(intializeResult)) {
@@ -97,6 +99,8 @@ export async function activate(context: ExtensionContext) {
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".generatedebugapkandinstallondevice", async () => { tasks.executeTask(await container.resolve("GenerateDebugApkAndInstallOnDevice")) }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".launchsdkmanagergui", () => { container.resolve(GuiSdkManagerService).launch() }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createactivity", container.resolve(NewActivity).getCommandFunction()));
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createservice", container.resolve(NewService).getCommandFunction()));
+
 }
 // this method is called when your extension is deactivated
 export function deactivate() {

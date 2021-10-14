@@ -147,6 +147,11 @@
                 "command": "android.createactivity",
                 "title": "New Activity",
                 "enablement": "android.enabled"
+            },
+            {
+                "command": "android.createservice",
+                "title": "New Service",
+                "enablement": "android.enabled"
             }
         ],
         "submenus": [
@@ -197,6 +202,11 @@
                     "when": "explorerResourceIsFolder",
                     "group": "navigation@3",
                     "command": "android.createactivity"
+                },
+                {
+                    "when": "explorerResourceIsFolder",
+                    "group": "navigation@3",
+                    "command": "android.createservice"
                 }
             ]
         }
