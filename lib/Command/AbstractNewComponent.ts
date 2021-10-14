@@ -2,8 +2,8 @@ import { commands, Uri, window, workspace, WorkspaceEdit } from "vscode";
 
 type commandFunction = (_: Uri) => Promise<void>;
 
-export { AbstractNewActivity };
-abstract class AbstractNewActivity {
+export { AbstractNewComponent };
+abstract class AbstractNewComponent {
 
     abstract nameOfComponent: string;
     abstract sampleFilename: string;
