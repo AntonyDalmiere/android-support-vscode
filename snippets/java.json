@@ -23,7 +23,7 @@
         "body": [
             "import android.app.Service;",
             "import android.content.Intent;",
-            "android.os.IBinder;",
+            "import android.os.IBinder;",
             "",
             "",
             "public class ${TM_FILENAME_BASE:MyService} extends ${1|Service,JobService,AccessibilityService,AutofillService,IntentService|} {",
@@ -39,7 +39,7 @@
             "    }",
             "",
             "    @Override",
-            "    IBinder onBind(intent: Intent) {",
+            "    public IBinder onBind(Intent intent) {",
             "        return null;",
             "    }",
             "}"
