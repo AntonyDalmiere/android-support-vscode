@@ -22,7 +22,7 @@
         "body": [
             "import android.app.Service",
             "import android.content.Intent",
-            "android.os.IBinder",
+            "import android.os.IBinder",
             "",
             "",
             "class ${TM_FILENAME_BASE:MyService} : ${1|Service,JobService,AccessibilityService,AutofillService,IntentService|}() {",
