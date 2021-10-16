@@ -1,84 +1,63 @@
-# Android Language Support for vscode
-
-An extension which provide full language support for Android.
-
-
+# Android Full Support
+**Provide building, linting, syntax highlighting,run,autocomplete,symbol hover,go to implementation and more for Android native development.**
 ## Installation (VS Code)
 
-[Install from the VS Code marketplace](https://marketplace.visualstudio.com/items?itemName=georgewfraser.vscode-javac)
+ 1. Download and install the [JDK](https://www.oracle.com/java/technologies/downloads/). 
+ 2. Download [Android SDK Tools](https://developer.android.com/studio#command-tools) and install *platform-tools*,  *build tools* and at least one version of *android api*.
+ 3. Download and install this extension.
+ 4. Ready to go.
 
-### Requirements
-You need to have `android.jar` present in the folder designated by the `ANDROID_SDK_ROOT` environment variable.
-This can be done with the [sdkmanager](https://developer.android.com/studio/command-line/sdkmanager).
-
-You also need to have the JDK installed.
 ## Features
+**Run app**
+![](https://i.ibb.co/X7fMFWc/image.png)
 
-### Javadoc
+ 1. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
+ 2. Android : Install on device.
 
-![Javadoc](images/Javadoc.png)
-Provides API guide.
+**Manage Android SDK**
+![](https://i.ibb.co/KG4hcvg/image.png)
+ 1. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
+ 2. Android : Manage SDK.
 
-### Signature help
+**Syntax coloration**
+![](https://i.ibb.co/gDyMWhp/image.png)
+**Syntax and symbol error (Java & Kotlin) / Lint / Type checking**
+![](https://i.ibb.co/j5x7xjD/Capture-d-cran-2021-10-15-224058.png)
+**Signature help**
+![](https://i.ibb.co/W2HPHY5/image.png)
+**Autocomplete / Intellisense**
+![](https://i.ibb.co/YdtvWP2/image.png)
+<kbd>Ctrl</kbd> + <kbd> Space</kbd> to force trigger.
+**Symbol goto**
+Explore all functions and var of your app from a single place.
+![](https://i.ibb.co/GQZsyfC/image.png)
 
-![Signature help](images/SignatureHelp.png)
-Provides API reference.
+ 1. <kbd>Ctrl</kbd> + <kbd>P</kbd> 
+ 2. <kbd> # </kbd> + symbol name
+ 
+**Information on function/variable**
+![](https://i.ibb.co/VvKF7LH/image.png)
+  Hover symbol.
+  **Find functions references**
+  ![](https://i.ibb.co/FBh5y6Y/image.png)
+ 1. Right click on function
+ 2. Find All References
+ 3. Left pane
+## Usefull settings
+| Name | Content | Variables |
+|--|--|--|
+| Gradle Home | Absolute path to gradle user folder. | ${HOMEDIR} : home directory of the user.
+| Sdk Location | Absolute path to the directory where android.jar is located. This setting traverse directory recursively. | ${ANDROID_SDK_ROOT} : environment variable ANDROID_SDK_ROOT
 
+## F.A.Q
 
-### Autocomplete symbols (with auto-import)
-
-![Auto import 1](images/AutoImport1.png)
-
-![Auto import 2](images/AutoImport2.png)
-Suggestion of android and custom class.
-
-### Autocomplete members
-
-![Autocomplete members](images/AutocompleteMembers.png)
-Intellisense.
-
-### Go-to-definition
-
-![Goto 1](images/Goto1.png)
-
-![Goto 2](images/Goto2.png)
-Ctrl-Click to jump to the definition/declaration of a symbol.
-
-### Find symbols
-
-![Find workspace symbols](images/FindWorkspaceSymbols.png)
-
-![Find document symbols](images/FindDocumentSymbols.png)
-
-Ctrl-T to jump to a symbol.
-### Lint
-
-![Error highlight](images/ErrorHighlight.png)
-
-Correct java and android  error.
-### Type information on hover
-
-![Type hover](images/TypeHover.png)
-
-Move the mouse over a variable to see its type.
-### Find references
-
-![Find references 1](images/FindReferences1.png)
-
-![Find references 2](images/FindReferences2.png)
-
-Track usage of your functions.
-
-## Usage
-
-The language server will provide autocomplete and other features using:
-* .java files anywhere in your workspace
-* Android SDK based on `ANDROID_SDK_ROOT` environment variable.
-* External dependencies specified using the `build.gradle` of your app.
-
-## Settings
+**Why there is an error message during intialisation ?**
+One of component of android sdk may be missing.
+**Which minimum android tools is required ?**
+Old version are suported too. The only requirements is to have *adb*,*zipalign*,*android.jar*,*apksigner* in ANDROID_SDK_ROOT.
+**Where are the logs**
+In *Android* output.
 
 
-## Logs
-
-The java service process will output a log file to stderr, which is visible in VSCode using View / Output, under "Java".
+## Issues and request
+You can report issues here : [https://gitreports.com/issue/AntonyDalmiere/android-support-vscode](https://gitreports.com/issue/AntonyDalmiere/android-support-vscode).
