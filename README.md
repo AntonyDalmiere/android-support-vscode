@@ -66,6 +66,15 @@ Hover symbol.
 | Gradle Home | Absolute path to gradle user folder. | ${HOMEDIR} : home directory of the user.
 | Sdk Location | Absolute path to the directory where android.jar is located. This setting traverse directory recursively. | ${ANDROID_SDK_ROOT} : environment variable ANDROID_SDK_ROOT
 
+## Usefull commands
+
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> + <kbd>P</kbd> then ⬇️
+- Android: Build debug apk ➡️ Build a debug APK.
+- Android: Build release apk ➡️ Build a release APK.
+- Android: Clean project ➡️ Clean project.
+- Android: Install on device ➡️ Install app on device(via adb) or on a running emulator.
+- Android: Manage SDK ➡️ Open SDk Manager GUI.
+
 ## F.A.Q
 
 **Why there is an error message during intialisation ?**
