@@ -33,6 +33,12 @@
 
 ![](https://i.ibb.co/W2HPHY5/image.png)
 
+**Snippet**
+
+![](https://i.ibb.co/b5tJbr6/image.png)
+
+Right click on folder.
+
 **Autocomplete / Intellisense**
 
 ![](https://i.ibb.co/YdtvWP2/image.png)
