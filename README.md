@@ -38,6 +38,7 @@
 ![](https://i.ibb.co/YdtvWP2/image.png)
 
 <kbd>Ctrl</kbd> + <kbd> Space</kbd> to force trigger.
+
 **Symbol goto**
 
 Explore all functions and var of your app from a single place.
