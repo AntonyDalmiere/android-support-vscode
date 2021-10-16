@@ -9,26 +9,33 @@
 
 ## Features
 **Run app**
+
 ![](https://i.ibb.co/X7fMFWc/image.png)
 
  1. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
  2. Android : Install on device.
 
 **Manage Android SDK**
+
 ![](https://i.ibb.co/KG4hcvg/image.png)
  1. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
  2. Android : Manage SDK.
 
 **Syntax coloration**
+
 ![](https://i.ibb.co/gDyMWhp/image.png)
 **Syntax and symbol error (Java & Kotlin) / Lint / Type checking**
+
 ![](https://i.ibb.co/j5x7xjD/Capture-d-cran-2021-10-15-224058.png)
 **Signature help**
+
 ![](https://i.ibb.co/W2HPHY5/image.png)
 **Autocomplete / Intellisense**
+
 ![](https://i.ibb.co/YdtvWP2/image.png)
 <kbd>Ctrl</kbd> + <kbd> Space</kbd> to force trigger.
 **Symbol goto**
+
 Explore all functions and var of your app from a single place.
 ![](https://i.ibb.co/GQZsyfC/image.png)
 
@@ -36,6 +43,7 @@ Explore all functions and var of your app from a single place.
  2. <kbd> # </kbd> + symbol name
  
 **Information on function/variable**
+
 ![](https://i.ibb.co/VvKF7LH/image.png)
   Hover symbol.
   **Find functions references**
@@ -52,10 +60,15 @@ Explore all functions and var of your app from a single place.
 ## F.A.Q
 
 **Why there is an error message during intialisation ?**
+
 One of component of android sdk may be missing.
+
 **Which minimum android tools is required ?**
+
 Old version are suported too. The only requirements is to have *adb*,*zipalign*,*android.jar*,*apksigner* in ANDROID_SDK_ROOT.
+
 **Where are the logs**
+
 In *Android* output.
 
 
