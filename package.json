@@ -253,5 +253,8 @@
         "vscode-debugadapter-testsupport": "^1.35.0",
         "vscode-test": "^1.2.0",
         "webpack-stream": "^7.0.0"
+    },
+    "bugs": {
+        "url": "https://gitreports.com/issue/AntonyDalmiere/android-support-vscode"
     }
 }
