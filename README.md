@@ -35,7 +35,7 @@
 
 **Snippet**
 
-![](https://i.ibb.co/b5tJbr6/image.png)
+![](https://i.ibb.co/60QBX4y/image.png)
 
 Right click on folder.
 
