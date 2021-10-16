@@ -49,7 +49,8 @@ Explore all functions and var of your app from a single place.
 **Information on function/variable**
 
 ![](https://i.ibb.co/VvKF7LH/image.png)
-  Hover symbol.
+
+Hover symbol.
 
 **Find functions references**
 
