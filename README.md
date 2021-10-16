@@ -24,15 +24,19 @@
 **Syntax coloration**
 
 ![](https://i.ibb.co/gDyMWhp/image.png)
+
 **Syntax and symbol error (Java & Kotlin) / Lint / Type checking**
 
 ![](https://i.ibb.co/j5x7xjD/Capture-d-cran-2021-10-15-224058.png)
+
 **Signature help**
 
 ![](https://i.ibb.co/W2HPHY5/image.png)
+
 **Autocomplete / Intellisense**
 
 ![](https://i.ibb.co/YdtvWP2/image.png)
+
 <kbd>Ctrl</kbd> + <kbd> Space</kbd> to force trigger.
 **Symbol goto**
 
