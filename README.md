@@ -50,8 +50,11 @@ Explore all functions and var of your app from a single place.
 
 ![](https://i.ibb.co/VvKF7LH/image.png)
   Hover symbol.
-  **Find functions references**
-  ![](https://i.ibb.co/FBh5y6Y/image.png)
+
+**Find functions references**
+
+![](https://i.ibb.co/FBh5y6Y/image.png)
+
  1. Right click on function
  2. Find All References
  3. Left pane
