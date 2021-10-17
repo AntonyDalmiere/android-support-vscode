@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { ExtensionContext } from 'vscode';
+import { ExtensionContext, workspace } from 'vscode';
 import { NewActivity } from "./Command/NewActivity";
 import { NewService } from "./Command/NewService";
 import { FileListenerService } from "./Services/FileListenerService";
@@ -38,7 +38,10 @@ export async function activate(context: ExtensionContext) {
     container.register<NewActivity>(NewActivity, { useClass: NewActivity }, { lifecycle: Lifecycle.Singleton });
     container.register<NewService>(NewService, { useClass: NewService }, { lifecycle: Lifecycle.Singleton });
 
-    await bootstrap();
+    let projectAlreadyExist: boolean = (await workspace.findFiles("**/AndroidManifest.xml", null, 1)).length > 0;
+    if (projectAlreadyExist) {
+        await bootstrap();
+    }
 
 }
 // this method is called when your extension is deactivated
