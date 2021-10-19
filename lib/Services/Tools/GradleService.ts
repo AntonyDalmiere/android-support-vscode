@@ -31,7 +31,11 @@ class GradleService extends IToolService {
                 break;
         }
         try {
-            return (await workspace.findFiles(gradleString)).map(u => u.fsPath)[0];
+            let resultat: string | undefined = (await workspace.findFiles(gradleString)).map(u => u.fsPath)[0];
+            if (resultat == undefined) {
+                throw new Error();
+            }
+            return resultat;
         }
         catch (e) {
             throw new Error("Can't find gradle wrapper in workspace root.");
