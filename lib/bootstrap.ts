@@ -98,7 +98,7 @@ function isFixableError(initializeResult: InitialieationFailure): initializeResu
 }
 async function initialize(): Promise<InitializeResult> {
     let evtEmitter = new EventEmitter();
-    window.withProgress({ location: ProgressLocation.Notification },
+    window.withProgress({ location: ProgressLocation.Notification, title: "Initialize Android" },
         (progress) => {
             return new Promise<void>((res) => {
                 let interval = setInterval(() => {
