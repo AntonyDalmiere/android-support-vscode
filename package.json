@@ -229,9 +229,7 @@
         "tsyringe": "^4.6.0",
         "vscode-debugadapter": "^1.35.0",
         "vscode-languageclient": "^5.3.0-next.4",
-        "which": "^2.0.2",
-        "yeoman-environment": "^3.6.0",
-        "yeoman-generator": "^5.4.2"
+        "which": "^2.0.2"
     },
     "devDependencies": {
         "@types/adm-zip": "^0.4.32",
@@ -248,6 +246,7 @@
         "@types/vscode": "^1.40.0",
         "@types/which": "^2.0.1",
         "@types/yeoman-environment": "^2.10.5",
+        "@types/yeoman-generator": "^5.2.7",
         "del": "^6.0.0",
         "gulp": "^4.0.2",
         "ts-loader": "^9.2.5",
