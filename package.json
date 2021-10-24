@@ -26,7 +26,8 @@
         "kotlin"
     ],
     "activationEvents": [
-        "workspaceContains:*/src/*/AndroidManifest.xml"
+        "workspaceContains:*/src/*/AndroidManifest.xml",
+        "onCommand:android.createproject"
     ],
     "main": "./dist/main.js",
     "contributes": {
@@ -152,6 +153,11 @@
                 "command": "android.createservice",
                 "title": "New Service",
                 "enablement": "android.enabled"
+            },
+            {
+                "command": "android.createproject",
+                "title": "New Android Project",
+                "enablement": "!android.enabled"
             }
         ],
         "submenus": [
