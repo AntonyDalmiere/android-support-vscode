@@ -232,6 +232,7 @@
         "replaceall": "^0.1.6",
         "source-map-support": "^0.5.19",
         "string-env-interpolation": "^1.0.1",
+        "template-file": "^5.1.0",
         "tsyringe": "^4.6.0",
         "vscode-debugadapter": "^1.35.0",
         "vscode-languageclient": "^5.3.0-next.4",
