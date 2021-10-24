@@ -1,15 +1,16 @@
 import { BaseService } from "./BaseService";
 import { inject, singleton } from "tsyringe";
 import { ExtensionContext, window, workspace } from "vscode";
-import { resolve, normalize } from "path";
+import { normalize, resolve } from "path";
+const copy = require('copy-template-dir');
 
 export { NewProjectService };
 
 @singleton()
 class NewProjectService extends BaseService {
     private options: ProjectOption = {
-        appname: "sdq",
-        package: "dsq"
+        appname: "MyApp",
+        package: "com.amazing.app"
     };
     constructor(@inject("context") private context: ExtensionContext) {
         super();
@@ -17,8 +18,16 @@ class NewProjectService extends BaseService {
     public async run(options: ProjectOption = this.options): Promise<void> {
         let templateRoot: string = resolve(this.context.extensionPath, "template", "newProject");
         let destFolder: string = normalize(workspace.workspaceFolders[0].uri.fsPath + "/");
-
+        await new Promise<Array<string>>((res, rej) => {
+            copy(templateRoot, destFolder, options, (err: any, createdFiles: string[]) => {
+                if (err) {
+                    rej();
+                }
+                res(createdFiles);
+            });
+        });
     }
+
     public async prompt(): Promise<void> {
         let appname: string | undefined = await window.showInputBox({ title: "Application name" });
         let packageName: string | undefined = await window.showInputBox({ title: "Package name" });
