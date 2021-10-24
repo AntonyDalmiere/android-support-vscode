@@ -1,7 +1,6 @@
 import { BaseService } from "./BaseService";
 import { inject, singleton } from "tsyringe";
 import { ExtensionContext, window, workspace } from "vscode";
-import { renderToFolder } from 'template-file';
 import { resolve, normalize } from "path";
 
 export { NewProjectService };
@@ -17,8 +16,8 @@ class NewProjectService extends BaseService {
     }
     public async run(options: ProjectOption = this.options): Promise<void> {
         let templateRoot: string = resolve(this.context.extensionPath, "template", "newProject");
-        let destFolder: string = workspace.workspaceFolders[0].uri.fsPath;
-        renderToFolder(normalize(templateRoot + "/**/*"), destFolder, options);
+        let destFolder: string = normalize(workspace.workspaceFolders[0].uri.fsPath + "/");
+
     }
     public async prompt(): Promise<void> {
         let appname: string | undefined = await window.showInputBox({ title: "Application name" });
