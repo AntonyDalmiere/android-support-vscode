@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { ExtensionContext, workspace } from 'vscode';
+import { ExtensionContext, window, workspace } from 'vscode';
 import { NewActivity } from "./Command/NewActivity";
 import { NewService } from "./Command/NewService";
 import { FileListenerService } from "./Services/FileListenerService";
@@ -19,6 +19,7 @@ import { GradleService } from "./Services/Tools/GradleService";
 import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
 import { JavaService } from "./Services/Tools/JavaService";
 import { bootstrap } from "./bootstrap";
+import { NewProjectService } from "./Services/NewProjectService";
 
 
 /** Called when extension is activated */
@@ -37,10 +38,25 @@ export async function activate(context: ExtensionContext) {
     container.register<GuiSdkManagerService>(GuiSdkManagerService, { useClass: GuiSdkManagerService }, { lifecycle: Lifecycle.Singleton });
     container.register<NewActivity>(NewActivity, { useClass: NewActivity }, { lifecycle: Lifecycle.Singleton });
     container.register<NewService>(NewService, { useClass: NewService }, { lifecycle: Lifecycle.Singleton });
+    container.register<NewProjectService>(NewProjectService, { useClass: NewProjectService }, { lifecycle: Lifecycle.Singleton });
 
     let projectAlreadyExist: boolean = (await workspace.findFiles("**/AndroidManifest.xml", null, 1)).length > 0;
     if (projectAlreadyExist) {
         await bootstrap();
+    }
+    else {
+        try {
+            await container.resolve(NewProjectService).prompt();
+        }
+        catch (e: unknown) {
+            window.showWarningMessage((e as Error).message);
+        }
+        try {
+            await container.resolve(NewProjectService).run();
+        }
+        catch (e: unknown) {
+            window.showErrorMessage((e as Error).message);
+        }
     }
 
 }
