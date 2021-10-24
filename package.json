@@ -26,7 +26,7 @@
         "kotlin"
     ],
     "activationEvents": [
-        "workspaceContains:**/AndroidManifest.xml"
+        "workspaceContains:*/src/*/AndroidManifest.xml"
     ],
     "main": "./dist/main.js",
     "contributes": {
