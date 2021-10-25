@@ -3,6 +3,9 @@ import { inject, singleton } from "tsyringe";
 import { ExtensionContext, window, workspace } from "vscode";
 import { normalize, resolve } from "path";
 const copy = require('copy-template-dir');
+const mvdir = require('mvdir');
+
+const templatePackageName: string[] = ["anto", "tkt", "foranto"];
 
 export { NewProjectService };
 
@@ -26,6 +29,21 @@ class NewProjectService extends BaseService {
                 res(createdFiles);
             });
         });
+        let newPackageName: string[] = options.package.split(".");
+
+        const androidAndroidTestPathPrefix: string[] = ["app", "src", "androidTest", "java"];
+        await mvdir(resolve(destFolder, ...androidAndroidTestPathPrefix, ...templatePackageName),
+            resolve(destFolder, ...androidAndroidTestPathPrefix, ...newPackageName));
+
+
+
+        const androidMainPathPrefix: string[] = ["app", "src", "main", "java"];
+        await mvdir(resolve(destFolder, ...androidMainPathPrefix, ...templatePackageName),
+            resolve(destFolder, ...androidMainPathPrefix, ...newPackageName));
+
+        const androidPathPrefix: string[] = ["app", "src", "test", "java"];
+        await mvdir(resolve(destFolder, ...androidPathPrefix, ...templatePackageName),
+            resolve(destFolder, ...androidPathPrefix, ...newPackageName));
     }
 
     public async prompt(): Promise<void> {
