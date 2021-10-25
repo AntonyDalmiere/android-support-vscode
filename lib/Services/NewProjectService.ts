@@ -2,6 +2,7 @@ import { BaseService } from "./BaseService";
 import { inject, singleton } from "tsyringe";
 import { ExtensionContext, window, workspace } from "vscode";
 import { normalize, resolve } from "path";
+import { rmdirSync } from "fs";
 const copy = require('copy-template-dir');
 const mvdir = require('mvdir');
 
@@ -35,8 +36,6 @@ class NewProjectService extends BaseService {
         await mvdir(resolve(destFolder, ...androidAndroidTestPathPrefix, ...templatePackageName),
             resolve(destFolder, ...androidAndroidTestPathPrefix, ...newPackageName));
 
-
-
         const androidMainPathPrefix: string[] = ["app", "src", "main", "java"];
         await mvdir(resolve(destFolder, ...androidMainPathPrefix, ...templatePackageName),
             resolve(destFolder, ...androidMainPathPrefix, ...newPackageName));
@@ -44,6 +43,10 @@ class NewProjectService extends BaseService {
         const androidPathPrefix: string[] = ["app", "src", "test", "java"];
         await mvdir(resolve(destFolder, ...androidPathPrefix, ...templatePackageName),
             resolve(destFolder, ...androidPathPrefix, ...newPackageName));
+
+        rmdirSync(resolve(destFolder, ...androidAndroidTestPathPrefix, templatePackageName[0]), { recursive: true });
+        rmdirSync(resolve(destFolder, ...androidMainPathPrefix, templatePackageName[0]), { recursive: true });
+        rmdirSync(resolve(destFolder, ...androidPathPrefix, templatePackageName[0]), { recursive: true });
     }
 
     public async prompt(): Promise<void> {
