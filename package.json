@@ -156,7 +156,7 @@
             },
             {
                 "command": "android.createproject",
-                "title": "New Android Project",
+                "title": "Android: New Project",
                 "enablement": "!android.enabled"
             }
         ],
