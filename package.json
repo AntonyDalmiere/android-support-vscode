@@ -227,6 +227,7 @@
         "glob": "^7.1.7",
         "is-windows": "^1.0.2",
         "jsonc-parser": "^2.1.1",
+        "make-executable": "^1.0.1",
         "mvdir": "^1.0.21",
         "promise.allsettled": "^1.0.4",
         "promise.any": "^2.0.2",
