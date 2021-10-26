@@ -2,7 +2,7 @@ import { BaseService } from "./BaseService";
 import { inject, singleton } from "tsyringe";
 import { ExtensionContext, window, workspace } from "vscode";
 import { normalize, resolve } from "path";
-import { rmdirSync } from "fs";
+import { rmdirSync, copyFile } from "fs";
 const copy = require('copy-template-dir');
 const mvdir = require('mvdir');
 
@@ -30,8 +30,18 @@ class NewProjectService extends BaseService {
                 res(createdFiles);
             });
         });
-        let newPackageName: string[] = options.package.split(".");
 
+        let newPackageName: string[] = options.package.split(".");
+        await new Promise<void>((res, rej) => {
+            copyFile(resolve(templateRoot, "gradle", "wrapper", "gradle-wrapper.jar"), resolve(destFolder, "gradle", "wrapper", "gradle-wrapper.jar"), (err) => {
+                if (err) {
+                    rej();
+                }
+                else {
+                    res();
+                }
+            });
+        });
         const androidAndroidTestPathPrefix: string[] = ["app", "src", "androidTest", "java"];
         await mvdir(resolve(destFolder, ...androidAndroidTestPathPrefix, ...templatePackageName),
             resolve(destFolder, ...androidAndroidTestPathPrefix, ...newPackageName));
