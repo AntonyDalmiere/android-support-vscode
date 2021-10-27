@@ -80,21 +80,22 @@ class NewProjectService extends BaseService {
         this.options.package = packageName;
     }
 
-    public async createNewProject() {
+    public async createNewProject(): Promise<boolean> {
         try {
             await this.prompt();
         }
         catch (e: unknown) {
             window.showWarningMessage((e as Error).message);
-            return;
+            return false;
         }
         try {
             await this.run();
         }
         catch (e: unknown) {
             window.showErrorMessage((e as Error).message);
-            return;
+            return false;
         }
+        return true;
     }
 }
 
