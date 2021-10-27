@@ -8,6 +8,8 @@ const mvdir = require('mvdir');
 import { makeExecutable } from "make-executable";
 
 const templatePackageName: string[] = ["anto", "tkt", "foranto"];
+const regexPackageName: RegExp = new RegExp("^([A-Za-z]{1}[A-Za-z\d_]*\.)+[A-Za-z][A-Za-z\d_]*$");
+
 
 export { NewProjectService };
 
@@ -70,6 +72,9 @@ class NewProjectService extends BaseService {
         }
         if (!packageName) {
             throw new Error("You must specify a package name.");
+        }
+        if (!regexPackageName.test(packageName)) {
+            throw new Error("Package name is not valid.");
         }
         this.options.appname = appname;
         this.options.package = packageName;
