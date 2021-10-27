@@ -45,6 +45,7 @@ export async function activate(context: ExtensionContext) {
         await bootstrap();
     }
     else {
+        context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createproject", () => { console.log("create Project command called.") }));
         try {
             await container.resolve(NewProjectService).prompt();
         }
