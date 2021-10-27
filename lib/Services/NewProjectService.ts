@@ -22,7 +22,7 @@ class NewProjectService extends BaseService {
     constructor(@inject("context") private context: ExtensionContext) {
         super();
     }
-    public async run(options: ProjectOption = this.options): Promise<void> {
+    private async run(options: ProjectOption = this.options): Promise<void> {
         let templateRoot: string = resolve(this.context.extensionPath, "template", "newProject");
         let destFolder: string = normalize(workspace.workspaceFolders[0].uri.fsPath + "/");
         await new Promise<Array<string>>((res, rej) => {
@@ -64,7 +64,7 @@ class NewProjectService extends BaseService {
         await makeExecutable(resolve(destFolder, "gradlew"));
     }
 
-    public async prompt(): Promise<void> {
+    private async prompt(): Promise<void> {
         let appname: string | undefined = await window.showInputBox({ title: "Application name" });
         let packageName: string | undefined = await window.showInputBox({ title: "Package name" });
         if (!appname) {
@@ -78,6 +78,21 @@ class NewProjectService extends BaseService {
         }
         this.options.appname = appname;
         this.options.package = packageName;
+    }
+
+    public async createNewProject() {
+        try {
+            await this.prompt();
+        }
+        catch (e: unknown) {
+            window.showWarningMessage((e as Error).message);
+        }
+        try {
+            await this.run();
+        }
+        catch (e: unknown) {
+            window.showErrorMessage((e as Error).message);
+        }
     }
 }
 

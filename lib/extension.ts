@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { commands, ExtensionContext, window, workspace } from 'vscode';
+import { commands, ExtensionContext, workspace } from 'vscode';
 import { NewActivity } from "./Command/NewActivity";
 import { NewService } from "./Command/NewService";
 import { FileListenerService } from "./Services/FileListenerService";
@@ -47,19 +47,10 @@ export async function activate(context: ExtensionContext) {
         await bootstrap();
     }
     else {
-        context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createproject", () => { console.log("create Project command called.") }));
-        try {
-            await container.resolve(NewProjectService).prompt();
-        }
-        catch (e: unknown) {
-            window.showWarningMessage((e as Error).message);
-        }
-        try {
-            await container.resolve(NewProjectService).run();
-        }
-        catch (e: unknown) {
-            window.showErrorMessage((e as Error).message);
-        }
+        context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createproject", () => {
+            container.resolve(NewProjectService).createNewProject();
+        }));
+
     }
 
 }
