@@ -29,7 +29,7 @@ const COMMAND_ID_PREFIX = "android";
 
 export { bootstrap };
 
-async function bootstrap() {
+async function bootstrap(): Promise<boolean> {
     let context: ExtensionContext = container.resolve<ExtensionContext>("context");
     let intializeResult: InitializeResult = await initialize();
     if (isError(intializeResult)) {
@@ -48,11 +48,11 @@ async function bootstrap() {
         else {
             window.showErrorMessage(intializeResult.message);
         }
-        return;
+        return false;
     }
     if (isCancel(intializeResult)) {
         console.log("Start canceled");
-        return;
+        return false;
     }
 
     container.resolve(ProgressService);
@@ -84,6 +84,7 @@ async function bootstrap() {
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".launchsdkmanagergui", () => { container.resolve(GuiSdkManagerService).launch() }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createactivity", container.resolve(NewActivity).getCommandFunction()));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createservice", container.resolve(NewService).getCommandFunction()));
+    return true;
 }
 
 
