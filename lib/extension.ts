@@ -3,7 +3,7 @@
 import "reflect-metadata";
 import 'source-map-support/register';
 import { container, Lifecycle } from "tsyringe";
-import { ExtensionContext, window, workspace } from 'vscode';
+import { commands, ExtensionContext, window, workspace } from 'vscode';
 import { NewActivity } from "./Command/NewActivity";
 import { NewService } from "./Command/NewService";
 import { FileListenerService } from "./Services/FileListenerService";
@@ -20,6 +20,8 @@ import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
 import { JavaService } from "./Services/Tools/JavaService";
 import { bootstrap } from "./bootstrap";
 import { NewProjectService } from "./Services/NewProjectService";
+
+const COMMAND_ID_PREFIX = "android";
 
 
 /** Called when extension is activated */
