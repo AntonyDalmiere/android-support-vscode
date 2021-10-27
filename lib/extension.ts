@@ -20,6 +20,7 @@ import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
 import { JavaService } from "./Services/Tools/JavaService";
 import { bootstrap } from "./bootstrap";
 import { NewProjectService } from "./Services/NewProjectService";
+import * as sleep from 'sleep-promise';
 
 const COMMAND_ID_PREFIX = "android";
 
@@ -50,10 +51,10 @@ export async function activate(context: ExtensionContext) {
         context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createproject", async () => {
             let projectCreated = await container.resolve(NewProjectService).createNewProject();
             if (projectCreated) {
+                await sleep(500)
                 await bootstrap();
                 window.showInformationMessage("Project created successfully");
             }
-
         }));
 
     }

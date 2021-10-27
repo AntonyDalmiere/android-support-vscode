@@ -233,6 +233,7 @@
         "promise.any": "^2.0.2",
         "reflect-metadata": "^0.1.13",
         "replaceall": "^0.1.6",
+        "sleep-promise": "^9.1.0",
         "source-map-support": "^0.5.19",
         "string-env-interpolation": "^1.0.1",
         "tsyringe": "^4.6.0",
