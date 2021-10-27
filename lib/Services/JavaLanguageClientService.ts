@@ -1,4 +1,4 @@
-import * as Path from "path";
+import Path from "path";
 import 'source-map-support/register';
 import { inject, injectable, Lifecycle, registry, singleton } from "tsyringe";
 import { ConfigurationChangeEvent, Disposable, ExtensionContext, IndentAction, languages, Position, Range, TextDocument, window, workspace } from 'vscode';

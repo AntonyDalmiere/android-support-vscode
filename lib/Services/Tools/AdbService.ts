@@ -2,8 +2,8 @@ import glob = require("glob");
 import { container, singleton } from "tsyringe";
 import { AndroidSDKService } from "./AndroidSDKService";
 import { IToolService } from "./IToolService";
-import * as which from "which";
-import * as any from "promise.any";
+import which from "which";
+import any from "promise.any";
 
 export { AdbService };
 

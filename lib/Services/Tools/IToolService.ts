@@ -1,7 +1,7 @@
 import { spawn } from "child_process";
 import { workspace } from "vscode";
 import { BaseService } from "../BaseService";
-import * as which from "which";
+import which from "which";
 export { IToolService };
 
 abstract class IToolService extends BaseService {

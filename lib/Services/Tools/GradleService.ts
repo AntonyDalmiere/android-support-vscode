@@ -3,7 +3,7 @@
 import { existsSync } from "fs";
 import { glob } from 'glob';
 import { homedir } from "os";
-import * as Path from "path";
+import Path from "path";
 import { platform } from "process";
 import { container, singleton } from "tsyringe";
 import { workspace } from "vscode";

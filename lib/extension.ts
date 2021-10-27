@@ -20,7 +20,7 @@ import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
 import { JavaService } from "./Services/Tools/JavaService";
 import { bootstrap } from "./bootstrap";
 import { NewProjectService } from "./Services/NewProjectService";
-import * as sleep from 'sleep-promise';
+import sleep from 'sleep-promise';
 
 const COMMAND_ID_PREFIX = "android";
 

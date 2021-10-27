@@ -1,6 +1,6 @@
 import { ChildProcess } from "child_process";
 import { EventEmitter, Pseudoterminal } from "vscode";
-import * as cli_color from "cli-color";
+import cli_color from "cli-color";
 const replaceall = require("replaceall");
 
 export { CustomTerminal };
