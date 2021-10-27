@@ -8,7 +8,7 @@ const mvdir = require('mvdir');
 import { makeExecutable } from "make-executable";
 
 const templatePackageName: string[] = ["anto", "tkt", "foranto"];
-const regexPackageName: RegExp = new RegExp("^([A-Za-z]{1}[A-Za-z\d_]*\.)+[A-Za-z][A-Za-z\d_]*$");
+const regexPackageName: RegExp = new RegExp("^([A-Za-z]{1}[A-Za-z\\d_]*\\.)+[A-Za-z][A-Za-z\\d_]*$");
 
 
 export { NewProjectService };
