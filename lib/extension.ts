@@ -52,8 +52,10 @@ export async function activate(context: ExtensionContext) {
             let projectCreated = await container.resolve(NewProjectService).createNewProject();
             if (projectCreated) {
                 await sleep(500)
-                await bootstrap();
-                window.showInformationMessage("Project created successfully");
+                let projectOpened: boolean = await bootstrap();
+                if (projectOpened) {
+                    window.showInformationMessage("Project created successfully");
+                }
             }
         }));
 
