@@ -86,12 +86,14 @@ class NewProjectService extends BaseService {
         }
         catch (e: unknown) {
             window.showWarningMessage((e as Error).message);
+            return;
         }
         try {
             await this.run();
         }
         catch (e: unknown) {
             window.showErrorMessage((e as Error).message);
+            return;
         }
     }
 }
