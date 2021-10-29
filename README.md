@@ -1,5 +1,9 @@
 # Android Full Support
 **Provide building, linting, syntax highlighting,run,autocomplete,symbol hover,go to implementation and more for Android native development.**
+
+## Getting Started
+![](https://i.ibb.co/dJnJ3wy/Animation.gif)
+
 ## Installation (VS Code)
 
  1. Download and install the [JDK](https://www.oracle.com/java/technologies/downloads/). 
