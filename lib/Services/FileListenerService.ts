@@ -52,7 +52,6 @@ class FileListenerService extends BaseService {
     }
 
     private async onGradleConfigChanged(client: ILanguageClientService) {
-        console.log("changed : " + client.name);
         this.progressManager.startProgress(undefined, client);
         let process: ChildProcess;
         try {

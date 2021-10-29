@@ -31,7 +31,6 @@ class SimpleExecution extends CustomExecution {
 
     public on(_evtName: string, callback: (n: number) => void) {
         this.eventEmitter.on("close", (code) => {
-            console.log("close emitted");
             callback(code)
         }
         )
