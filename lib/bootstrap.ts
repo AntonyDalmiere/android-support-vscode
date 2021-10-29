@@ -270,7 +270,6 @@ async function checkRJar() {
 }
 
 async function downloadDependencies(gradleService: GradleService, logService: LogService) {
-    console.log("redownload gradle cache");
     return gradleService.getExecutablePath().then((gradleExecutablePath) => {
         return new Promise<void>((res, rej) => {
             let process: ChildProcess;
