@@ -4,6 +4,11 @@
 ## Getting Started
 ![](https://i.ibb.co/dJnJ3wy/Animation.gif)
 
+ 1. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
+ 2. Android : New Project
+ 3. Choose app name.
+ 4. Choose package name.
+ 5. Done ! ✅
 ## Installation (VS Code)
 
  1. Download and install the [JDK](https://www.oracle.com/java/technologies/downloads/). 
