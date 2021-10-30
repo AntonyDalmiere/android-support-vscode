@@ -7,22 +7,6 @@ if [ ! -e node_modules ]; then
     npm install
 fi
 
-# Build standalone java
-if [ ! -e jdks/linux/jdk-13 ]; then
-    ./scripts/download_linux_jdk.sh
-fi
-if [ ! -e jdks/windows/jdk-13 ]; then
-    ./scripts/download_windows_jdk.sh
-fi
-if [ ! -e dist/linux/bin/java ]; then
-    ./scripts/link_linux.sh
-fi
-if [ ! -e dist/windows/bin/java.exe ]; then
-    ./scripts/link_windows.sh
-fi
-if [ ! -e dist/mac/bin/java ]; then
-    ./scripts/link_mac.sh
-fi
 
 # Compile sources
 if [ ! -e src/main/java/com/google/devtools/build/lib/analysis/AnalysisProtos.java ]; then
