@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: "12.4.0"
       - name: Install npm dependency
-        run: npm install --no-package-lock
+        run: npm ci
       - name: Build And Publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
