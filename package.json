@@ -269,5 +269,8 @@
     },
     "bugs": {
         "url": "https://gitreports.com/issue/AntonyDalmiere/android-support-vscode"
+    },
+    "optionalDependencies": {
+        "fsevents": "^2.3.2"
     }
 }
