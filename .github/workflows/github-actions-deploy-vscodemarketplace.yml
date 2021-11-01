@@ -20,8 +20,8 @@ jobs:
         with:
           java-version: 14
           distribution: zulu
-      - name: cat package lock
-        run: cat package-lock.json
+      - name: diff package lock
+        run: git status
       - name: Build And Publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
