@@ -119,12 +119,7 @@ function publishStep() {
     vsceProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
     return vsceProcess;
 }
-
-let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
-let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
-let buildAssets = gulp.parallel(kotlinLanguageServer, javaLanguageServer, bundleJs);
-let build = gulp.series(buildAssets, package);
-let publish = gulp.series(buildAssets, function () {
+function gitstatus() {
     let vsceProcess = spawn(
         "git",
         ["status"]
@@ -132,7 +127,13 @@ let publish = gulp.series(buildAssets, function () {
     vsceProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
     vsceProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
     return vsceProcess;
-}, publishStep);
+}
+
+let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
+let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
+let buildAssets = gulp.parallel(kotlinLanguageServer, gitstatus, javaLanguageServer, gitstatus, bundleJs);
+let build = gulp.series(buildAssets, package);
+let publish = gulp.series(buildAssets, publishStep);
 exports.bundleJs = bundleJs;
 
 
