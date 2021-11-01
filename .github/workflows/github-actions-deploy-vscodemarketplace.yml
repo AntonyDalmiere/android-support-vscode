@@ -16,6 +16,10 @@ jobs:
           node-version: "12.4.0"
       - name: Install npm dependency
         run: npm install --no-optional
+      - uses: actions/setup-java@v2
+        with:
+          java-version: 14
+          distribution: zulu
       - name: Build And Publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
