@@ -264,6 +264,7 @@
         "vsce": "^1.66.0",
         "vscode-debugadapter-testsupport": "^1.35.0",
         "vscode-test": "^1.2.0",
+        "webpack": "^5.61.0",
         "webpack-stream": "^7.0.0"
     },
     "bugs": {
