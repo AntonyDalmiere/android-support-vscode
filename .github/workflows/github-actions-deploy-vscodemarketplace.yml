@@ -14,13 +14,15 @@ jobs:
         uses: actions/setup-node@v2
         with:
           node-version: "12.4.0"
+      - name: Update npm
+        run: npm i -g npm@latest
       - name: Install npm dependency
         run: npm ci --no-optional
       - uses: actions/setup-java@v2
         with:
           java-version: 14
           distribution: zulu
-      - name: diff package lock
+      - name: git status
         run: git status
       - name: Build And Publish
         env:
