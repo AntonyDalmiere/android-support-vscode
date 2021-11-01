@@ -11,15 +11,17 @@ jobs:
         with:
           token: ${{ secrets.REPO_TOKEN }}
       - name: Install Node
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v2
         with:
           node-version: "12.4.0"
       - name: Install npm dependency
-        run: npm install --no-package-lock --no-optional
+        run: npm ci --no-optional
       - uses: actions/setup-java@v2
         with:
           java-version: 14
           distribution: zulu
+      - name: Sanitize git repo
+        run: git checkout -- package-lock.json
       - name: Build And Publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
