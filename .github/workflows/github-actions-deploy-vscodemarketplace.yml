@@ -20,8 +20,8 @@ jobs:
         with:
           java-version: 14
           distribution: zulu
-      - name: Sanitize git repo
-        run: git checkout -- package-lock.json
+      - name: cat package lock
+        run: cat package-lock.json
       - name: Build And Publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
