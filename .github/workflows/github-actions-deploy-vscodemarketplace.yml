@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: "12.4.0"
       - name: Install npm dependency
-        run: npm install --no-optional
+        run: npm ci --no-optional
       - uses: actions/setup-java@v2
         with:
           java-version: 14
