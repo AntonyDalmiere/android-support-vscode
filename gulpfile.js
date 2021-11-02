@@ -120,20 +120,21 @@ function publishStep() {
     return vsceProcess;
 }
 
-function gitDiff() {
-    let vsceProcess = spawn(
+function restorePackageLockJSON() {
+    let gitProcess = spawn(
         "git",
-        ["diff"]
+        ["checkout", "--", "package-lock.json"]
     );
-    vsceProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
-    vsceProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
-    return vsceProcess;
+    gitProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
+    gitProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
+    return gitProcess;
 }
+
 let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
 let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
 let buildAssets = gulp.parallel(kotlinLanguageServer, javaLanguageServer, bundleJs);
 let build = gulp.series(buildAssets, package);
-let publish = gulp.series(buildAssets, gitDiff, publishStep);
+let publish = gulp.series(buildAssets, restorePackageLockJSON, publishStep);
 exports.bundleJs = bundleJs;
 
 
