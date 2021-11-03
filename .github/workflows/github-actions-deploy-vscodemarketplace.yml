@@ -22,7 +22,10 @@ jobs:
         with:
           java-version: 14
           distribution: zulu
-
+      - name: Update git
+        run: |
+          git config --global user.email "46758577+AntonyDalmiere@users.noreply.github.com"
+          git config --global user.name "AntonyDalmiere"
       - name: Build
         run: npx gulp buildAssets
       - name: Bump version
@@ -31,10 +34,6 @@ jobs:
         run: npx vsce publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      - name: Update git
-        run: |
-          git config --global user.email "46758577+AntonyDalmiere@users.noreply.github.com"
-          git config --global user.name "AntonyDalmiere"
       - name: Push changes
         run: git push
       - name: Push tags
