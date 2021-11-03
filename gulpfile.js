@@ -110,31 +110,10 @@ function package() {
     return buildProcess;
 }
 
-function publishStep() {
-    let vsceProcess = spawn(
-        "npx",
-        ["vsce", "publish", "minor"]
-    );
-    vsceProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
-    vsceProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
-    return vsceProcess;
-}
-
-function restorePackageLockJSON() {
-    let gitProcess = spawn(
-        "git",
-        ["checkout", "--", "package-lock.json"]
-    );
-    gitProcess.stdout.on("data", b => console.log(b.toString() + "\n"));
-    gitProcess.stderr.on("data", b => console.error(b.toString() + "\n"));
-    return gitProcess;
-}
-
 let kotlinLanguageServer = gulp.series(buildKotlinLanguageServer, copyKotlinLanguageServer, cleanKotlinLanguageServer);
 let javaLanguageServer = gulp.series(buildJavaLanguageServer, copyJavaLanguageServer, cleanJavaLanguageServer);
 let buildAssets = gulp.parallel(kotlinLanguageServer, javaLanguageServer, bundleJs);
 let build = gulp.series(buildAssets, package);
-let publish = gulp.series(buildAssets, restorePackageLockJSON, publishStep);
 exports.bundleJs = bundleJs;
 
 
@@ -144,5 +123,4 @@ exports.javaLanguageServer = javaLanguageServer;
 
 exports.buildAssets = buildAssets;
 exports.package = build;
-exports.publish = publish;
 exports.clean = clean;
