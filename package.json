@@ -218,7 +218,7 @@
         }
     },
     "scripts": {
-        "prepare": "npx husky install"
+        "prepare": "is-ci || { husky install ; chmod +x .husky/_/husky.sh; }"
     },
     "dependencies": {
         "adm-zip": "^0.4.13",
@@ -262,6 +262,7 @@
         "del": "^6.0.0",
         "gulp": "^4.0.2",
         "husky": "^7.0.4",
+        "is-ci": "^3.0.1",
         "ts-loader": "^9.2.5",
         "typescript": "^4.4.3",
         "vsce": "^1.66.0",
