@@ -25,12 +25,12 @@ jobs:
       - name: Update git
         run: |
           git config --global user.email "46758577+AntonyDalmiere@users.noreply.github.com"
-          git config --global user.name "AntonyDalmiere"
+          git config --global user.name "Github Action"
       - name: Build
-        run: npx gulp buildAssets
+        run: npx gulp package
       - name: Bump version
         run: npm version patch -m "[skip ci][RELEASE]%s"
-      - name: Publish
+      - name: Publish on marketplace
         run: npx vsce publish
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
@@ -38,3 +38,12 @@ jobs:
         run: git push
       - name: Push tags
         run: git push --tags
+      - name: Get tag info
+        id: gettaginfo
+        uses: WyriHaximus/github-action-get-previous-tag@v1
+      - name: Publish Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: build.vsix
+          token: ${{ secrets.REPO_TOKEN }}
+          tag_name: ${{ steps.gettaginfo.outputs.tag }}
