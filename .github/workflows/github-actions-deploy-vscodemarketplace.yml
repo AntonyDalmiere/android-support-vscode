@@ -28,7 +28,7 @@ jobs:
           git config --global user.name "Github Action"
       - name: Bump PATCH version
         run: npm version patch -m "[skip ci][RELEASE]%s"
-        if: startsWith(github.event.head_commit.message ,"[PATCH]") || ( startsWith(github.event.head_commit.message ,"[MINOR]") == false  &&  startsWith(github.event.head_commit.message ,"[MAJOR]") == false )
+        if: startsWith(github.event.head_commit.message ,'[PATCH]') || ( startsWith(github.event.head_commit.message ,'[MINOR]') == false  &&  startsWith(github.event.head_commit.message ,'[MAJOR]') == false )
       - name: Bump MINOR version
         run: npm version minor -m "[skip ci][RELEASE]%s"
         if: startsWith(github.event.head_commit.message ,"[MINOR]")
