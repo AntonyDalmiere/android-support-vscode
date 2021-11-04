@@ -26,10 +26,17 @@ jobs:
         run: |
           git config --global user.email "46758577+AntonyDalmiere@users.noreply.github.com"
           git config --global user.name "Github Action"
+      - name: Bump PATCH version
+        run: npm version patch -m "[skip ci][RELEASE]%s"
+        if: startsWith(github.event.head_commit.message ,"[PATCH]") || ( startsWith(github.event.head_commit.message ,"[MINOR]") == false  &&  startsWith(github.event.head_commit.message ,"[MAJOR]") == false )
+      - name: Bump MINOR version
+        run: npm version minor -m "[skip ci][RELEASE]%s"
+        if: startsWith(github.event.head_commit.message ,"[MINOR]")
+      - name: Bump MAJOR version
+        run: npm version major -m "[skip ci][RELEASE]%s"
+        if: startsWith(github.event.head_commit.message ,"[MAJOR]")
       - name: Build
         run: npx gulp package
-      - name: Bump version
-        run: npm version patch -m "[skip ci][RELEASE]%s"
       - name: Publish on marketplace
         run: npx vsce publish
         env:
@@ -47,3 +54,4 @@ jobs:
           files: build.vsix
           token: ${{ secrets.REPO_TOKEN }}
           tag_name: ${{ steps.gettaginfo.outputs.tag }}
+          body: ${{ github.event.head_commit.message }}
