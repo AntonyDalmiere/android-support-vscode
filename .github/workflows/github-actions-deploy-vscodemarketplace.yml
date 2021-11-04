@@ -31,10 +31,10 @@ jobs:
         if: startsWith(github.event.head_commit.message ,'[PATCH]') || ( startsWith(github.event.head_commit.message ,'[MINOR]') == false  &&  startsWith(github.event.head_commit.message ,'[MAJOR]') == false )
       - name: Bump MINOR version
         run: npm version minor -m "[skip ci][RELEASE]%s"
-        if: startsWith(github.event.head_commit.message ,"[MINOR]")
+        if: startsWith(github.event.head_commit.message ,'[MINOR]')
       - name: Bump MAJOR version
         run: npm version major -m "[skip ci][RELEASE]%s"
-        if: startsWith(github.event.head_commit.message ,"[MAJOR]")
+        if: startsWith(github.event.head_commit.message ,'[MAJOR]')
       - name: Build
         run: npx gulp package
       - name: Publish on marketplace
