@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+
+const child_process = require("child_process");
+const path = require("path");
+const process = require("process");
+const fs = require("fs");
+
+try {
+    child_process.execSync(path.resolve(__dirname, "_", "husky.sh"));
+}
+catch (e) {
+    process.exit(e.status);
+}
+
+let branche = child_process.spawnSync("git", ["branch", "--show-current"], { shell: true }).stdout.toString().trim();
+if (branche != "master") {
+    process.exit(0);
+}
+let filecommitMsg = process.argv[2];
+let commitMsg = fs.readFileSync(filecommitMsg, "utf8").toLowerCase().trim();
+if (commitMsg.startsWith("[patch]")
+    || commitMsg.startsWith("[minor]")
+    || commitMsg.startsWith("[major]")
+) {
+    process.exit(0);
+}
+else {
+    process.stderr.write("❌ Commit message must start with [patch], [minor] or [major].");
+    process.exit(1);
+}
+
+
