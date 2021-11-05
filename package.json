@@ -215,7 +215,55 @@
                     "command": "android.createservice"
                 }
             ]
-        }
+        },
+        "walkthroughs": [
+            {
+                "id": "android.walkthrough.createproject",
+                "title": "Android",
+                "description": "Create project",
+                "steps": [
+                    {
+                        "id": "installedJDK",
+                        "title": "Java",
+                        "description": "Ensure JDK is installed on your computer.\n[Download JDK](https://www.oracle.com/java/technologies/downloads/)",
+                        "media": {
+                            "image": "https://i.ibb.co/tB5YPCk/image.png",
+                            "altText": "Download JDK"
+                        }
+                    },
+                    {
+                        "id": "installandroidtools",
+                        "title": "Android Tools",
+                        "description": "Ensure android build tools is installed.\n[Download Android Build Tools](https://developer.android.com/studio/releases/platform-tools)\n[Make sure ANDROID_SDK_ROOT point to android tools](command:workbench.action.openSettings)",
+                        "media": {
+                            "image": "https://i.ibb.co/GVR8nbm/image.png",
+                            "altText": "Download Android Tools"
+                        }
+                    },
+                    {
+                        "id": "openguiandroid",
+                        "title": "Android SDK",
+                        "description": "Ensure you have android SDK installed. \n[Open SDK Manager](command:android.launchsdkmanagergui)",
+                        "media": {
+                            "image": "https://i.ibb.co/fY9D33k/image.png",
+                            "altText": "Open gui sdk"
+                        }
+                    },
+                    {
+                        "id": "createprojectlaststep",
+                        "title": "Create project",
+                        "description": "[Create Project🚀](command:android.createproject)",
+                        "media": {
+                            "image": "https://i.imgur.com/MvMxQ1a.gif",
+                            "altText": "Coding guy"
+                        },
+                        "completionEvents": [
+                            "onCommand:android.createproject"
+                        ]
+                    }
+                ]
+            }
+        ]
     },
     "scripts": {
         "prepare": "is-ci || { husky install ; chmod +x .husky/_/husky.sh; }"
