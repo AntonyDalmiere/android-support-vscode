@@ -27,7 +27,8 @@
     ],
     "activationEvents": [
         "workspaceContains:*/src/*/AndroidManifest.xml",
-        "onCommand:android.createproject"
+        "onCommand:android.createproject",
+        "onCommand:android.launchsdkmanagergui"
     ],
     "main": "./dist/main.js",
     "contributes": {
