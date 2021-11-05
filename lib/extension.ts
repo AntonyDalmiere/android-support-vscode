@@ -43,6 +43,14 @@ export async function activate(context: ExtensionContext) {
     container.register<NewService>(NewService, { useClass: NewService }, { lifecycle: Lifecycle.Singleton });
     container.register<NewProjectService>(NewProjectService, { useClass: NewProjectService }, { lifecycle: Lifecycle.Singleton });
 
+    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".launchsdkmanagergui", async () => {
+        try {
+            await container.resolve(GuiSdkManagerService).launch();
+        } catch (e) {
+            window.showErrorMessage(e.message);
+        }
+    }));
+
     let projectAlreadyExist: boolean = (await workspace.findFiles("**/AndroidManifest.xml", null, 1)).length > 0;
     if (projectAlreadyExist) {
         await bootstrap();

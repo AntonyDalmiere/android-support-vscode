@@ -19,7 +19,6 @@ import { AndroidJarSDKService } from "./Services/Tools/AndroidJarSDKService";
 import { AndroidSDKService } from "./Services/Tools/AndroidSDKService";
 import { ApksignerService } from "./Services/Tools/ApksignerService";
 import { GradleService } from "./Services/Tools/GradleService";
-import { GuiSdkManagerService } from "./Services/Tools/GuiSdkManagerService";
 import { JavaService } from "./Services/Tools/JavaService";
 import { ZipalignService } from "./Services/Tools/ZipalignService";
 import { GenerateResourcesTask } from "./Tasks/generateResourcesTask";
@@ -81,7 +80,6 @@ async function bootstrap(): Promise<boolean> {
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".buildsignedreleaseapk", async () => { tasks.executeTask(await container.resolve("GenerateReleaseSignedApkTask")) }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".cleanproject", async () => { tasks.executeTask(await container.resolve("CleanProjectTask")) }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".generatedebugapkandinstallondevice", async () => { tasks.executeTask(await container.resolve("GenerateDebugApkAndInstallOnDevice")) }));
-    context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".launchsdkmanagergui", () => { container.resolve(GuiSdkManagerService).launch() }));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createactivity", container.resolve(NewActivity).getCommandFunction()));
     context.subscriptions.push(commands.registerCommand(COMMAND_ID_PREFIX + ".createservice", container.resolve(NewService).getCommandFunction()));
     return true;
