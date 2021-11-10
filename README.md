@@ -19,6 +19,8 @@
 ## Features
 **Run app**
 
+(You must be already connected with adb to a device. Launching emulator coming soon)
+
 ![](https://i.ibb.co/X7fMFWc/image.png)
 
  1. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
@@ -107,3 +109,13 @@ In *Android* output.
 
 ## Issues and request
 You can report issues here : [https://gitreports.com/issue/AntonyDalmiere/android-support-vscode](https://gitreports.com/issue/AntonyDalmiere/android-support-vscode).
+
+## TODO
+
+- Fix bug in kotlin language server.
+- Make starter project avaible for Kotlin.
+- Choose target API when creating a new project.
+- Launch emulator when executing *running on device* command.
+- Modify manifest when editing application component.
+- UI editor.
+- Logcat

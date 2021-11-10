@@ -5,10 +5,6 @@
     "icon": "icon.png",
     "version": "0.5.0",
     "publisher": "AntonyDalmiere",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/AntonyDalmiere/android-support-vscode"
-    },
     "license": "UNLICENSED",
     "engines": {
         "vscode": "^1.40.0"
