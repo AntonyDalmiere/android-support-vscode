@@ -118,3 +118,4 @@ You can report issues here : [https://gitreports.com/issue/AntonyDalmiere/androi
 - Launch emulator when executing *running on device* command.
 - Modify manifest when editing application component.
 - UI editor.
+- Logcat
