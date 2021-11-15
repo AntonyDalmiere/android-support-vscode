@@ -31,7 +31,7 @@
         "viewsWelcome": [
             {
                 "view": "explorer",
-                "contents": "[Create Android](command:android.createproject)\nYou can also manage Android SDK with command: android.createproject"
+                "contents": "[Create Android Project](command:android.createproject)\nYou can also manage Android SDK with command: android.launchsdkmanagergui"
             }
         ],
         "taskDefinitions": [
