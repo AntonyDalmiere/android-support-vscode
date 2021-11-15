@@ -28,6 +28,12 @@
     ],
     "main": "./dist/main.js",
     "contributes": {
+        "viewsWelcome": [
+            {
+                "view": "explorer",
+                "contents": "[Create Android](command:android.createproject)\nYou can also manage Android SDK with command: android.createproject"
+            }
+        ],
         "taskDefinitions": [
             {
                 "type": "android",
