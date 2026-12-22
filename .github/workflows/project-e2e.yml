@@ -20,7 +20,7 @@ permissions:
 jobs:
   project-wizard:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,6 +38,38 @@ jobs:
       - name: Run project wizard tests in VS Code Desktop
         run: |
           NODE_PATH="$RUNNER_TEMP/ui/node_modules" xvfb-run -a node --test test/e2e/new-project.test.cjs
+      - name: Install Android platform for the starter project
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-31' 'build-tools;30.0.3'
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '14'
+      - name: Build the Java language server
+        working-directory: java-language-server
+        run: |
+          if [ ! -f src/main/java/com/google/devtools/build/lib/analysis/AnalysisProtos.java ]; then
+            mvn -B -q dependency:get -Dartifact=com.google.protobuf:protoc:3.9.1:exe:linux-x86_64
+            cp ~/.m2/repository/com/google/protobuf/protoc/3.9.1/protoc-3.9.1-linux-x86_64.exe "$RUNNER_TEMP/protoc"
+            chmod +x "$RUNNER_TEMP/protoc"
+            PATH="$RUNNER_TEMP:$PATH" bash scripts/gen_proto.sh
+          fi
+          mvn -B -q package -DskipTests
+          chmod +x dist/*linux.sh
+          mkdir -p ../dist/java-language-server/java-language-server
+          cp -r dist ../dist/java-language-server/java-language-server/
+      - name: Build the Kotlin language server
+        working-directory: kotlin-language-server
+        run: |
+          bash gradlew --no-daemon --max-workers=2 :server:installDist
+          dest=../dist/kotlin-language-server/kotlin-language-server/server/build/install
+          mkdir -p "$dest"
+          cp -r server/build/install/server "$dest/"
+      - name: Exercise the Android SDK and language servers
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/ui/node_modules"
+          ANDROID_E2E=1 xvfb-run -a node --test --test-name-pattern='Android SDK' test/e2e/new-project.test.cjs
       - name: Save failure screenshots
         if: failure()
         uses: actions/upload-artifact@v6
