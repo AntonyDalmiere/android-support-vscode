@@ -28,7 +28,17 @@ async function openWizard(t) {
     let log = '';
     t.after(async () => {
         try {
-            if (!t.passed) t.diagnostic(log.slice(-2000));
+            if (!t.passed) {
+                t.diagnostic(log.split('\n').filter(line => !/dbus|DevTools listening/.test(line)).join('\n').slice(-1200));
+                const logs = path.join(dir, 'profile', 'logs');
+                if (fs.existsSync(logs)) {
+                    for (const name of fs.readdirSync(logs, { recursive: true })) {
+                        if (!/(renderer|exthost)\.log$/.test(name)) continue;
+                        const lines = fs.readFileSync(path.join(logs, name), 'utf8').split('\n');
+                        t.diagnostic(lines.filter(line => /android-support|\[error\]/i.test(line)).join('\n').slice(-1600));
+                    }
+                }
+            }
             if (page && !t.passed && !page.isClosed()) {
                 t.diagnostic((await page.locator('body').innerText({ timeout: 2000 }).catch(() => '')).slice(-1000));
                 const file = path.join(os.tmpdir(), 'android-e2e-' + path.basename(dir) + '.png');
@@ -55,7 +65,7 @@ async function openWizard(t) {
         '--extensionDevelopmentPath=' + root,
         '--extensions-dir=' + path.join(dir, 'extensions'),
         '--user-data-dir=' + path.join(dir, 'profile'),
-        '--remote-debugging-port=0', '--disable-extensions', '--disable-workspace-trust',
+        '--remote-debugging-port=0', '--disable-workspace-trust',
         '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--locale=en',
         ...(process.env.GITHUB_ACTIONS ? ['--no-sandbox'] : []), workspace
     ], { env, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -83,11 +93,21 @@ async function openWizard(t) {
     page.setDefaultTimeout(20000);
     page.on('pageerror', error => t.diagnostic(error.message));
     await page.locator('.monaco-workbench').waitFor();
-    await page.keyboard.press('F1');
     const picker = page.locator('.quick-input-widget:visible');
     const input = picker.locator('input:visible').first();
-    await input.fill('>Android: New Project');
-    await picker.locator('.monaco-list-row').filter({ hasText: 'Android: New Project' }).first().click();
+    // The command palette snapshots contributions when opened, before extension
+    // discovery has necessarily finished on a clean profile. Refresh until ready.
+    const command = picker.locator('.monaco-list-row').filter({ hasText: 'Android: New Project' }).first();
+    const readyBy = Date.now() + 30000;
+    for (;;) {
+        await page.keyboard.press('F1');
+        await input.fill('>Android');
+        if (await command.waitFor({ timeout: 2500 }).then(() => true, () => false)) break;
+        if (Date.now() > readyBy) assert.fail('Android: New Project missing from Command Palette');
+        await page.keyboard.press('Escape');
+        await picker.waitFor({ state: 'hidden' });
+    }
+    await command.click();
     await picker.getByText('Application name', { exact: true }).waitFor();
     await input.fill(appName);
     await input.press('Enter');
