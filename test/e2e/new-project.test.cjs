@@ -196,7 +196,7 @@ if (process.env.ANDROID_E2E === '1') {
                 last = Date.now();
                 if (event.done) {
                     fs.writeFileSync(path.join(dir, 'collected'), '');
-                    assert.equal(count, 14, 'Expected all 14 SDK and language checks to report');
+                    assert.equal(count, 15, 'Expected all 15 SDK and language checks to report');
                     return;
                 }
                 if (event.prompt) {
