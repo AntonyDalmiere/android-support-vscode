@@ -1,5 +1,12 @@
 name: Android project E2E
 
+# Local Linux run with Node 24, from the repository root:
+#   npm ci --ignore-scripts --legacy-peer-deps
+#   NODE_OPTIONS=--openssl-legacy-provider ./node_modules/.bin/gulp bundleJs
+#   npm install --prefix test/e2e --no-save --no-package-lock --ignore-scripts playwright@1.56.1 @vscode/test-electron@2.5.2
+#   xvfb-run -a node --test test/e2e/new-project.test.cjs
+# Set VSCODE_VERSION to reproduce a particular release. Defaults to stable.
+
 on:
   push:
     branches: ['test/project-creation-e2e']
@@ -15,10 +22,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Build the VS Code extension entry point
@@ -33,7 +40,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/ui/node_modules" xvfb-run -a node --test test/e2e/new-project.test.cjs
       - name: Save failure screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: project-wizard-failures
           path: /tmp/android-e2e-*.png
