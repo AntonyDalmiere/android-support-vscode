@@ -177,9 +177,23 @@ exports.run = async function run() {
                     assert.match(text, new RegExp('class\\s+' + name + '\\s*' + (ext === 'java' ? 'extends\\s+' : ':\\s*') + base + '\\b'));
                     assert.ok(text.includes(type === 'Activity' ? 'onCreate(' : 'onBind('));
                     assert.doesNotMatch(text, /\$\{|TM_FILENAME/);
+                    assert.equal(text.match(/^package\s+([\w.]+)/m)?.[1], id, file + ' package');
+                    for (const [, layout] of text.matchAll(/\bR\.layout\.(\w+)/g)) {
+                        assert.ok(fs.existsSync(path.join(root, 'app/src/main/res/layout', layout + '.xml')), 'Missing layout ' + layout);
+                    }
                 });
             }
         }
+        await check('Rebuild and find both generated Java components in the APK', async () => {
+            // Do not allow a stale APK to pass when compilation fails.
+            if (fs.existsSync(apk)) fs.renameSync(apk, path.join(dir, 'first.apk'));
+            await build(apk);
+            verifyApk(apk);
+            const code = fs.readFileSync(apk + '.dex');
+            for (const component of ['JavaActivity', 'JavaService']) {
+                assert.ok(code.includes('L' + id.replaceAll('.', '/') + '/' + component + ';'), component + ' missing from DEX');
+            }
+        });
         await check('Duplicate component names preserve user source', async () => {
             const file = path.join(folder, 'Existing.java');
             const original = 'package ' + id + ';\nclass Existing { int keepMe = 42; }\n';
