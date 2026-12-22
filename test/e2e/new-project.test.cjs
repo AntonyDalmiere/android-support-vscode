@@ -20,9 +20,9 @@ before(async () => {
     executablePath = await downloadAndUnzipVSCode(process.env.VSCODE_VERSION || 'stable');
 });
 
-async function openWizard(t) {
+async function openWizard(t, sdk = false) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'android-vscode-'));
-    const workspace = path.join(dir, 'empty workspace');
+    const workspace = path.join(dir, sdk ? 'project' : 'empty workspace');
     fs.mkdirSync(workspace);
     let child, app, page;
     let log = '';
@@ -57,12 +57,18 @@ async function openWizard(t) {
         }
     });
 
-    // Only the project generator is under test. Isolate settings and prevent SDK discovery.
-    const env = { ...process.env, ANDROID_SDK_ROOT: path.join(dir, 'no-sdk') };
-    delete env.ANDROID_HOME;
+    const env = { ...process.env };
     delete env.NODE_PATH;
+    if (sdk) {
+        assert.ok(env.ANDROID_SDK_ROOT, 'Set ANDROID_SDK_ROOT to run SDK tests');
+        env.ANDROID_E2E_DIR = dir;
+    } else {
+        env.ANDROID_SDK_ROOT = path.join(dir, 'no-sdk');
+        delete env.ANDROID_HOME;
+    }
     child = spawn(executablePath, [
         '--extensionDevelopmentPath=' + root,
+        ...(sdk ? ['--extensionTestsPath=' + path.join(__dirname, 'android-host.cjs')] : []),
         '--extensions-dir=' + path.join(dir, 'extensions'),
         '--user-data-dir=' + path.join(dir, 'profile'),
         '--remote-debugging-port=0', '--disable-workspace-trust',
@@ -112,7 +118,7 @@ async function openWizard(t) {
     await input.fill(appName);
     await input.press('Enter');
     await picker.getByText('Package name', { exact: true }).waitFor();
-    return { page, input, workspace };
+    return { page, input, workspace, dir };
 }
 
 for (const [scenario, value, warning] of [
@@ -165,3 +171,47 @@ test('New Project generates a consistent Gradle project and relocates all Java p
     const jar = 'gradle/wrapper/gradle-wrapper.jar';
     assert.deepEqual(fs.readFileSync(file(jar)), fs.readFileSync(path.join(root, 'template/newProject', jar)));
 });
+
+// ANDROID_E2E=1 runs against the real SDK, Gradle wrapper and both server distributions.
+if (process.env.ANDROID_E2E === '1') {
+    test('Android SDK and language tools', { timeout: 750000 }, async t => {
+        const { page, input, dir } = await openWizard(t, true);
+        await input.fill(packageName);
+        await input.press('Enter');
+        const status = page.locator('.notifications-toasts .notification-list-item-message');
+        const result = status.filter({ hasText: /Project created successfully|[Cc]an't |not found|[Ee]rror during|[Ff]ailed/ }).first();
+        await result.waitFor({ timeout: 270000 });
+        assert.match(await result.innerText(), /Project created successfully/);
+        fs.writeFileSync(path.join(dir, 'ready'), '');
+        const journal = path.join(dir, 'events');
+        let seen = 0;
+        let count = 0;
+        let last = Date.now();
+        while (true) {
+            assert.ok(!page.isClosed(), 'Extension host exited before reporting its results');
+            assert.ok(Date.now() - last < 230000, 'No response from the extension host');
+            const lines = fs.existsSync(journal) ? fs.readFileSync(journal, 'utf8').split('\n').slice(0, -1) : [];
+            while (seen < lines.length) {
+                const event = JSON.parse(lines[seen++]);
+                last = Date.now();
+                if (event.done) {
+                    fs.writeFileSync(path.join(dir, 'collected'), '');
+                    assert.equal(count, 14, 'Expected all 14 SDK and language checks to report');
+                    return;
+                }
+                if (event.prompt) {
+                    const title = 'Filename of the ' + event.prompt;
+                    await page.locator('.quick-input-widget:visible').getByText(title, { exact: true }).waitFor({ timeout: 15000 });
+                    await input.fill(event.file);
+                    await input.press('Enter');
+                } else if (event.name) {
+                    count++;
+                    await t.test(event.name, () => { if (event.error) assert.fail(event.error); });
+                } else {
+                    console.log('Checking ' + event.start);
+                }
+            }
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+    });
+}
