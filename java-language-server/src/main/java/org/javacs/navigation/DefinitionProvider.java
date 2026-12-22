@@ -36,10 +36,10 @@ public class DefinitionProvider {
                 task.close();
                 return findError(element);
             }
-            // TODO instead of checking isLocal, just try to resolve the location, fall back to searching
-            if (NavigationHelper.isLocal(element)) {
-                return findDefinitions(task, element);
-            }
+            // A public member may already be resolved in this compilation, even
+            // when the workspace index has not discovered its source file yet.
+            var resolved = findDefinitions(task, element);
+            if (!resolved.isEmpty()) return resolved;
             var className = className(element);
             if (className.isEmpty()) return NOT_SUPPORTED;
             var otherFile = compiler.findAnywhere(className);
