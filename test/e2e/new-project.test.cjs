@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { once } = require('node:events');
 const { chromium } = require('playwright');
 const { downloadAndUnzipVSCode } = require('@vscode/test-electron');
@@ -181,7 +181,16 @@ if (process.env.ANDROID_E2E === '1') {
         const status = page.locator('.notifications-toasts .notification-list-item-message');
         const result = status.filter({ hasText: /Project created successfully|[Cc]an't |not found|[Ee]rror during|[Ff]ailed/ }).first();
         await result.waitFor({ timeout: 270000 });
-        assert.match(await result.innerText(), /Project created successfully/);
+        const message = await result.innerText();
+        if (!message.includes('Project created successfully')) {
+            // Replay only for diagnostics, after the extension itself has already failed.
+            const replay = spawnSync('./gradlew', ['processDebugResources', '--console=plain'], {
+                cwd: path.join(dir, 'project'), timeout: 90000, encoding: 'utf8'
+            });
+            console.error('Resource failure: ' + message, replay.status, replay.error?.message,
+                replay.stdout?.slice(-900), replay.stderr?.slice(-2400));
+            assert.fail(message);
+        }
         fs.writeFileSync(path.join(dir, 'ready'), '');
         const journal = path.join(dir, 'events');
         let seen = 0;
