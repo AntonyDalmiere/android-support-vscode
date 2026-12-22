@@ -1,4 +1,4 @@
-import { commands, Uri, window, workspace, WorkspaceEdit } from "vscode";
+import { commands, Position, Selection, Uri, window, workspace, WorkspaceEdit } from "vscode";
 
 type commandFunction = (_: Uri) => Promise<void>;
 
@@ -42,10 +42,25 @@ abstract class AbstractNewComponent {
                     break;
             }
             let newFileUri: Uri = Uri.joinPath(folderUri, filename);
-            let we = new WorkspaceEdit();
-            we.createFile(newFileUri, { overwrite: true });
-            await workspace.applyEdit(we);
-            await window.showTextDocument(newFileUri);
+            if (workspace.textDocuments.some(doc => doc.uri.toString() === newFileUri.toString())) {
+                window.showWarningMessage('A file named ' + filename + ' is already open.');
+                return;
+            }
+            const we = new WorkspaceEdit();
+            we.createFile(newFileUri, { overwrite: false, ignoreIfExists: false });
+            // File creation must be exclusive. Never insert a snippet into an existing editor.
+            if (!await workspace.applyEdit(we)) {
+                window.showWarningMessage('Could not create ' + filename + '. Check whether the file already exists.');
+                return;
+            }
+            const editor = await window.showTextDocument(newFileUri);
+            const match = folderUri.path.match(/\/src\/[^/]+\/(?:java|kotlin)\/(.+?)\/?$/);
+            if (match) {
+                const packageName = match[1].replace(/\//g, '.');
+                const declaration = 'package ' + packageName + (language === 'java' ? ';' : '') + '\n\n';
+                if (!await editor.edit(edit => edit.insert(new Position(0, 0), declaration))) return;
+                editor.selection = new Selection(2, 0, 2, 0);
+            }
             await commands.executeCommand("editor.action.insertSnippet", { langId: language, name: this.snippetName });
         };
     }
