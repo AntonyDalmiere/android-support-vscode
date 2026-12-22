@@ -56,9 +56,22 @@ function verifyApk(apk) {
     const files = tool('aapt', 'list').trim().split(/\r?\n/);
     for (const entry of ['AndroidManifest.xml', 'classes.dex', 'resources.arsc']) assert.ok(files.includes(entry), entry);
     execFileSync('unzip', ['-tqq', apk], { timeout: 15000 });
-    const dex = apk + '.dex';
-    fs.writeFileSync(dex, execFileSync('unzip', ['-p', apk, 'classes.dex'], { maxBuffer: 64 * 1024 * 1024 }));
-    execFileSync(path.join(bin, 'dexdump'), ['-c', dex], { timeout: 15000 });
+    // Android Gradle can put app code in classes2.dex and dependencies in classes.dex.
+    const definitions = new Map();
+    const dexFiles = files.filter(name => /^classes\d*\.dex$/.test(name));
+    for (const entry of dexFiles) {
+        const dex = path.join(process.env.ANDROID_E2E_DIR, entry);
+        fs.writeFileSync(dex, execFileSync('unzip', ['-p', apk, entry], { maxBuffer: 64 * 1024 * 1024 }));
+        const dump = path.join(bin, 'dexdump');
+        execFileSync(dump, ['-c', dex], { timeout: 15000 });
+        // Inspect definitions, not references in the DEX string pool.
+        const classes = execFileSync('bash', ['-o', 'pipefail', '-c',
+            '"$1" "$2" | grep -F "Class descriptor"', 'dex-classes', dump, dex],
+            { encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
+        for (const match of classes.matchAll(/Class descriptor\s*:\s*'([^']+)'/g)) definitions.set(match[1], entry);
+    }
+    assert.ok(definitions.size > 0, 'No class definitions in ' + dexFiles.join(', '));
+    return definitions;
 }
 
 async function replace(editor, code) {
@@ -188,10 +201,11 @@ exports.run = async function run() {
             // Do not allow a stale APK to pass when compilation fails.
             if (fs.existsSync(apk)) fs.renameSync(apk, path.join(dir, 'first.apk'));
             await build(apk);
-            verifyApk(apk);
-            const code = fs.readFileSync(apk + '.dex');
+            const definitions = verifyApk(apk);
             for (const component of ['JavaActivity', 'JavaService']) {
-                assert.ok(code.includes('L' + id.replaceAll('.', '/') + '/' + component + ';'), component + ' missing from DEX');
+                const descriptor = 'L' + id.replaceAll('.', '/') + '/' + component + ';';
+                assert.ok(definitions.has(descriptor), component + ' missing from ' + [...new Set(definitions.values())].join(', '));
+                emit({ start: component + ' defined in ' + definitions.get(descriptor) });
             }
         });
         await check('Duplicate component names preserve user source', async () => {
