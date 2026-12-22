@@ -146,12 +146,13 @@ test('New Project generates a consistent Gradle project and relocates all Java p
     const deadline = Date.now() + 20000;
     const generated = () => fs.existsSync(file('app/src/test/java/org/example/orbit/demo/ExampleUnitTest.java'))
         && !fs.existsSync(file('app/src/test/java/anto'))
-        && fs.existsSync(file('gradlew')) && (fs.statSync(file('gradlew')).mode & 0o100);
+        && fs.existsSync(file('gradlew')) && (fs.statSync(file('gradlew')).mode & 0o500) === 0o500;
     while (!generated() && Date.now() < deadline) {
         if (page.isClosed()) assert.fail('VS Code closed while creating the project');
         await new Promise(resolve => setTimeout(resolve, 100));
     }
     assert.ok(generated(), 'Generation did not finish. Workspace contains ' + fs.readdirSync(workspace));
+    fs.accessSync(file('gradlew'), fs.constants.R_OK | fs.constants.X_OK);
     assert.ok(read('settings.gradle').includes('rootProject.name = "' + appName + '"'));
     assert.ok(read('app/build.gradle').includes('applicationId "' + packageName + '"'));
     const manifest = read('app/src/main/AndroidManifest.xml');
