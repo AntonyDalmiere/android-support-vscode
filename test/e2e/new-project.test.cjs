@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { _electron: electron } = require('playwright');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { chromium } = require('playwright');
 const { downloadAndUnzipVSCode } = require('@vscode/test-electron');
 
 const root = path.resolve(__dirname, '../..');
@@ -22,15 +24,25 @@ async function openWizard(t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'android-vscode-'));
     const workspace = path.join(dir, 'empty workspace');
     fs.mkdirSync(workspace);
-    let app, page;
+    let child, app, page;
+    let log = '';
     t.after(async () => {
         try {
+            if (!t.passed) t.diagnostic(log.slice(-2000));
             if (page && !t.passed && !page.isClosed()) {
+                t.diagnostic((await page.locator('body').innerText({ timeout: 2000 }).catch(() => '')).slice(-1000));
                 const file = path.join(os.tmpdir(), 'android-e2e-' + path.basename(dir) + '.png');
                 await page.screenshot({ path: file, timeout: 5000 }).then(() => t.diagnostic(file)).catch(() => {});
             }
             if (app) await app.close();
         } finally {
+            if (child && child.pid && child.exitCode === null && !child.signalCode) {
+                const exited = once(child, 'exit');
+                child.kill();
+                const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+                await exited;
+                clearTimeout(timer);
+            }
             fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
         }
     });
@@ -39,17 +51,35 @@ async function openWizard(t) {
     const env = { ...process.env, ANDROID_SDK_ROOT: path.join(dir, 'no-sdk') };
     delete env.ANDROID_HOME;
     delete env.NODE_PATH;
-    app = await electron.launch({
-        executablePath, env, timeout: 45000,
-        args: [
-            '--extensionDevelopmentPath=' + root,
-            '--extensions-dir=' + path.join(dir, 'extensions'),
-            '--user-data-dir=' + path.join(dir, 'profile'),
-            '--disable-extensions', '--disable-workspace-trust', '--disable-gpu',
-            '--skip-welcome', '--skip-release-notes', '--locale=en', workspace
-        ]
+    child = spawn(executablePath, [
+        '--extensionDevelopmentPath=' + root,
+        '--extensions-dir=' + path.join(dir, 'extensions'),
+        '--user-data-dir=' + path.join(dir, 'profile'),
+        '--remote-debugging-port=0', '--disable-extensions', '--disable-workspace-trust',
+        '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--locale=en',
+        ...(process.env.GITHUB_ACTIONS ? ['--no-sandbox'] : []), workspace
+    ], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    const endpoint = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('VS Code did not start')), 30000);
+        child.once('error', error => { clearTimeout(timeout); reject(error); });
+        child.once('exit', code => { clearTimeout(timeout); reject(new Error('VS Code exited: ' + code)); });
+        child.stderr.on('data', chunk => {
+            log = (log + chunk).slice(-8000);
+            const match = log.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[\w-]+)/);
+            if (match) {
+                clearTimeout(timeout);
+                resolve(match[1]);
+            }
+        });
     });
-    page = await app.firstWindow();
+    app = await chromium.connectOverCDP(endpoint, { timeout: 20000 });
+    const context = app.contexts()[0];
+    const deadline = Date.now() + 30000;
+    while (!page && Date.now() < deadline) {
+        page = context.pages().find(p => p.url().includes('workbench.html'));
+        if (!page) await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.ok(page, 'No workbench. Windows: ' + context.pages().map(p => p.url()));
     page.setDefaultTimeout(20000);
     page.on('pageerror', error => t.diagnostic(error.message));
     await page.locator('.monaco-workbench').waitFor();
