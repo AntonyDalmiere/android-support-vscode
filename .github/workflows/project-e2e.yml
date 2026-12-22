@@ -84,6 +84,14 @@ jobs:
         run: |
           export NODE_PATH="$RUNNER_TEMP/ui/node_modules"
           ANDROID_E2E=1 xvfb-run -a node --test test/e2e/new-project.test.cjs
+      - name: Show Gradle failure details
+        if: failure()
+        run: |
+          for log in "$HOME"/.gradle/daemon/7.0.2/daemon-*.out.log; do
+            if [ -f "$log" ]; then
+              grep -A 30 -E 'FAILURE:|What went wrong:|error: ' "$log" | tail -80 || true
+            fi
+          done
       - name: Save failure screenshots
         if: failure()
         uses: actions/upload-artifact@v6
