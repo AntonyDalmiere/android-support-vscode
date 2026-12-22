@@ -5,7 +5,7 @@ import { normalize, resolve } from "path";
 import { rmdirSync, copyFile } from "fs";
 const copy = require('copy-template-dir');
 const mvdir = require('mvdir');
-import { makeExecutable } from "make-executable";
+import { promises as fs } from "fs";
 
 const templatePackageName: string[] = ["anto", "tkt", "foranto"];
 const regexPackageName: RegExp = new RegExp("^([A-Za-z]{1}[A-Za-z\\d_]*\\.)+[A-Za-z][A-Za-z\\d_]*$");
@@ -61,7 +61,12 @@ class NewProjectService extends BaseService {
         rmdirSync(resolve(destFolder, ...androidMainPathPrefix, templatePackageName[0]), { recursive: true });
         rmdirSync(resolve(destFolder, ...androidPathPrefix, templatePackageName[0]), { recursive: true });
 
-        await makeExecutable(resolve(destFolder, "gradlew"));
+        // A shell must be able to read the script as well as execute it.
+        if (process.platform !== 'win32') {
+            const wrapper = resolve(destFolder, 'gradlew');
+            const { mode } = await fs.stat(wrapper);
+            await fs.chmod(wrapper, mode | 0o500);
+        }
     }
 
     private async prompt(): Promise<void> {
