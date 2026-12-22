@@ -5,6 +5,7 @@ name: Android project E2E
 #   NODE_OPTIONS=--openssl-legacy-provider ./node_modules/.bin/gulp bundleJs
 #   npm install --prefix test/e2e --no-save --no-package-lock --ignore-scripts playwright@1.56.1 @vscode/test-electron@2.5.2
 #   xvfb-run -a node --test test/e2e/new-project.test.cjs
+# Add ANDROID_E2E=1 to run the full suite with the SDK and servers built below.
 # Set VSCODE_VERSION to reproduce a particular release. Defaults to stable.
 
 on:
@@ -35,18 +36,23 @@ jobs:
       - name: Install isolated UI test dependencies
         run: |
           npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-audit --no-fund playwright@1.56.1 @vscode/test-electron@2.5.2
-      - name: Run project wizard tests in VS Code Desktop
-        run: |
-          NODE_PATH="$RUNNER_TEMP/ui/node_modules" xvfb-run -a node --test test/e2e/new-project.test.cjs
       - name: Install Android platform for the starter project
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-31' 'build-tools;30.0.3'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-31' 'build-tools;30.0.3' > "$RUNNER_TEMP/sdk-install.log" || { tail -c 1000 "$RUNNER_TEMP/sdk-install.log"; exit 1; }
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with:
           distribution: zulu
           java-version: '14'
+      - uses: actions/cache/restore@v5
+        id: servers
+        with:
+          path: |
+            dist/java-language-server
+            dist/kotlin-language-server
+          key: linux-jdk14-servers-v1-${{ hashFiles('java-language-server/**', 'kotlin-language-server/**') }}
       - name: Build the Java language server
+        if: steps.servers.outputs.cache-hit != 'true'
         working-directory: java-language-server
         run: |
           if [ ! -f src/main/java/com/google/devtools/build/lib/analysis/AnalysisProtos.java ]; then
@@ -60,16 +66,24 @@ jobs:
           mkdir -p ../dist/java-language-server/java-language-server
           cp -r dist ../dist/java-language-server/java-language-server/
       - name: Build the Kotlin language server
+        if: steps.servers.outputs.cache-hit != 'true'
         working-directory: kotlin-language-server
         run: |
-          bash gradlew --no-daemon --max-workers=2 :server:installDist
+          bash gradlew --gradle-user-home "$RUNNER_TEMP/kotlin-build" --no-daemon --max-workers=2 :server:installDist
           dest=../dist/kotlin-language-server/kotlin-language-server/server/build/install
           mkdir -p "$dest"
           cp -r server/build/install/server "$dest/"
-      - name: Exercise the Android SDK and language servers
+      - uses: actions/cache/save@v5
+        if: steps.servers.outputs.cache-hit != 'true'
+        with:
+          path: |
+            dist/java-language-server
+            dist/kotlin-language-server
+          key: ${{ steps.servers.outputs.cache-primary-key }}
+      - name: Run wizard, Android SDK and language tests
         run: |
           export NODE_PATH="$RUNNER_TEMP/ui/node_modules"
-          ANDROID_E2E=1 xvfb-run -a node --test --test-name-pattern='Android SDK' test/e2e/new-project.test.cjs
+          ANDROID_E2E=1 xvfb-run -a node --test test/e2e/new-project.test.cjs
       - name: Save failure screenshots
         if: failure()
         uses: actions/upload-artifact@v6
