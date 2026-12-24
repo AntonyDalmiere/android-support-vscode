@@ -1,0 +1,99 @@
+name: Create GitHub release
+on:
+  workflow_run:
+    workflows: [Test master and publish version bumps]
+    branches: [master]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Marketplace push run ID to recover (no Marketplace upload)
+        required: true
+        type: string
+
+permissions: {}
+
+env:
+  GH_REPO: ${{ github.repository }}
+  RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+
+jobs:
+  verify:
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - name: Require an actual Marketplace upload on master
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          api="repos/$GH_REPO/actions/runs/$RUN_ID"
+          sha=$(gh api "$api" | jq -er --arg repo "$GH_REPO" '
+            select(.path == ".github/workflows/github-actions-deploy-vscodemarketplace.yml"
+              and .head_repository.full_name == $repo and .event == "push"
+              and .head_branch == "master" and .conclusion == "success") | .head_sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          jobs=$(gh api "$api/jobs?per_page=100")
+          if ! jq -e 'any(.jobs[]; .name == "publish" and .conclusion == "success" and
+              any(.steps[]; .name == "Publish the tested VSIX via Marketplace Trusted Publishing"
+                and .conclusion == "success"))' <<< "$jobs" >/dev/null; then
+            echo "No completed Marketplace upload in run $RUN_ID. Skipping GitHub release."
+            if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then exit 0; fi
+            exit 1
+          fi
+          version=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GH_REPO/contents/package.json?ref=$sha" --jq .version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: verify
+    if: needs.verify.outputs.sha != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    concurrency: github-release-${{ needs.verify.outputs.version }}
+    steps:
+      - name: Tag the published commit and attach the tested VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.verify.outputs.sha }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          asset="android-support-$VERSION.vsix"
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag")
+          if jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
+            actual=$(gh api "repos/$GH_REPO/commits/refs/tags/$tag" --jq .sha)
+            if [[ "$actual" != "$SHA" ]]; then
+              echo "::error::$tag already points to $actual. Refusing to move it."
+              exit 1
+            fi
+            if gh release view "$tag" --json isDraft,assets | jq -e --arg name "$asset" \
+              '(.isDraft == false) and any(.assets[]; .name == $name)' >/dev/null; then
+              echo "$tag already released."
+              exit 0
+            fi
+          fi
+
+          # Never check out or execute code from the triggering run.
+          gh run download "$RUN_ID" --name extension-vsix --dir package
+          mv package/android-support.vsix "$asset"
+          unzip -p "$asset" extension/package.json | jq -e --arg v "$VERSION" '
+            .publisher == "AntonyDalmiere" and .name == "android-support" and .version == $v'
+          gh release create "$tag" "$asset" --target "$SHA" --title "$tag" --generate-notes \
+            --notes "[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=AntonyDalmiere.android-support) · [Tested build](https://github.com/$GH_REPO/actions/runs/$RUN_ID)"
