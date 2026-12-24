@@ -1,0 +1,44 @@
+{
+    "Activity": {
+        "prefix": "class",
+        "body": [
+            "import androidx.appcompat.app.AppCompatActivity",
+            "import android.content.Intent",
+            "import android.os.Bundle",
+            "import android.view.View",
+            "",
+            "",
+            "class ${TM_FILENAME_BASE:MyActivity} : AppCompatActivity() {",
+            "   override fun onCreate(savedInstanceState: Bundle?) {",
+            "       super.onCreate(savedInstanceState)",
+            "   }",
+            "}"
+        ],
+        "description": "Create an empty activity."
+    },
+    "Service": {
+        "prefix": "class",
+        "body": [
+            "import android.app.Service",
+            "import android.content.Intent",
+            "import android.os.IBinder",
+            "",
+            "",
+            "class ${TM_FILENAME_BASE:MyService} : ${1|Service,JobService,AccessibilityService,AutofillService,IntentService|}() {",
+            "    override fun onCreate() {",
+            "      super.onCreate();",
+            "    }",
+            "",
+            "    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {",
+            "       //Do some stuff here",
+            "        return ${2|START_STICKY,START_NOT_STICKY,START_REDELIVER_INTENT,START_STICKY_COMPATIBILITY|}",
+            "    }",
+            "",
+            "    override fun onBind(intent: Intent): IBinder? {",
+            "        return null",
+            "    }",
+            "}"
+        ],
+        "description": "Create an empty service."
+    }
+}

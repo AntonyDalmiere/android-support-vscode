@@ -1,0 +1,58 @@
+name: Publish reviewed VSIX
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package.json version to publish from master (without v)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require an explicit matching version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: test "$(node -p "require('./package.json').version")" = "$VERSION"
+
+  verify:
+    needs: validate
+    uses: ./.github/workflows/project-e2e.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/master'
+    environment: marketplace
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - uses: actions/download-artifact@v6
+        with:
+          name: extension-vsix
+          path: release
+      - name: Publish the exact VSIX tested by CI
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          test -n "$VSCE_PAT"
+          ./node_modules/.bin/vsce publish --packagePath release/android-support.vsix

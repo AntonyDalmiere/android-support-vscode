@@ -1,0 +1,17 @@
+# Ignore everything
+*
+*/**
+!.vscodeignore
+!package.json
+!icon.png
+!README.md
+!LICENSE.md
+!snippets
+!java.configuration.json
+!kotlin.configuration.json
+!kotlin.tmLanguage.json
+!java.tmLanguage.json
+!dist
+!icons
+sdktools/**
+!template

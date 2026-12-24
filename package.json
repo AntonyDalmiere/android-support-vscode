@@ -1,0 +1,319 @@
+{
+    "name": "android-support",
+    "displayName": "Android Full Support",
+    "description": "Build and install Android APKs in VS Code. Create Java and Kotlin activities and services, get code completion and diagnostics, and set up the Android SDK.",
+    "icon": "icon.png",
+    "version": "0.6.0",
+    "publisher": "AntonyDalmiere",
+    "license": "UNLICENSED",
+    "engines": {
+        "vscode": "^1.85.0"
+    },
+    "categories": [
+        "Programming Languages",
+        "Snippets",
+        "Linters"
+    ],
+    "keywords": [
+        "android",
+        "kotlin",
+        "java",
+        "gradle",
+        "apk",
+        "adb",
+        "android sdk",
+        "android development"
+    ],
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": false
+        }
+    },
+    "activationEvents": [
+        "workspaceContains:*/src/*/AndroidManifest.xml",
+        "onCommand:android.createproject",
+        "onCommand:android.launchsdkmanagergui"
+    ],
+    "main": "./dist/main.js",
+    "contributes": {
+        "viewsWelcome": [
+            {
+                "view": "explorer",
+                "contents": "[Create Android Project](command:android.createproject)\n[Manage Android SDK](command:android.launchsdkmanagergui)"
+            }
+        ],
+        "taskDefinitions": [
+            {
+                "type": "android",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Target task name."
+                    }
+                }
+            }
+        ],
+        "languages": [
+            {
+                "id": "java",
+                "extensions": [
+                    ".java"
+                ],
+                "aliases": [
+                    "Java"
+                ],
+                "configuration": "./java.configuration.json"
+            },
+            {
+                "id": "kotlin",
+                "aliases": [
+                    "Kotlin"
+                ],
+                "extensions": [
+                    ".kt",
+                    ".kts"
+                ],
+                "configuration": "./kotlin.configuration.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "java",
+                "scopeName": "source.java",
+                "path": "./java.tmLanguage.json"
+            },
+            {
+                "language": "kotlin",
+                "scopeName": "source.kotlin",
+                "path": "./kotlin.tmLanguage.json"
+            }
+        ],
+        "snippets": [
+            {
+                "language": "java",
+                "path": "./snippets/java.json"
+            },
+            {
+                "language": "kotlin",
+                "path": "./snippets/kotlin.json"
+            }
+        ],
+        "configuration": {
+            "title": "Android",
+            "properties": {
+                "android.sdkLocation": {
+                    "description": "Optional Android SDK root. Compatible tools are reused. Missing packages are installed in VS Code storage.",
+                    "type": "string",
+                    "default": "${ANDROID_SDK_ROOT}"
+                },
+                "android.gradleHome": {
+                    "description": "Absolute path to gradle user folder.",
+                    "type": "string",
+                    "default": "${HOMEDIR}/.gradle"
+                }
+            }
+        },
+        "commands": [
+            {
+                "command": "android.builddebugapk",
+                "title": "Android: Build debug apk.",
+                "enablement": "android.enabled"
+            },
+            {
+                "command": "android.buildreleaseapk",
+                "title": "Android: Build release apk.",
+                "enablement": "android.enabled"
+            },
+            {
+                "command": "android.buildsignedreleaseapk",
+                "title": "Android: Build signed release apk.",
+                "enablement": "android.enabled"
+            },
+            {
+                "command": "android.cleanproject",
+                "title": "Android: Clean project.",
+                "enablement": "android.enabled"
+            },
+            {
+                "command": "android.generatedebugapkandinstallondevice",
+                "title": "Android: Install on device.",
+                "enablement": "android.enabled",
+                "icon": {
+                    "light": "./icons/android_start.png",
+                    "dark": "./icons/android_start.png"
+                }
+            },
+            {
+                "command": "android.launchsdkmanagergui",
+                "title": "Android: Manage SDK.",
+                "icon": {
+                    "light": "./icons/android_manage.svg",
+                    "dark": "./icons/android_manage.svg"
+                }
+            },
+            {
+                "command": "android.createactivity",
+                "title": "New Activity",
+                "enablement": "android.enabled"
+            },
+            {
+                "command": "android.createservice",
+                "title": "New Service",
+                "enablement": "android.enabled"
+            },
+            {
+                "command": "android.createproject",
+                "title": "Android: New Project",
+                "enablement": "!android.enabled"
+            }
+        ],
+        "submenus": [
+            {
+                "id": "android",
+                "label": "Android"
+            }
+        ],
+        "menus": {
+            "commandPalette": [
+                {
+                    "command": "android.createactivity",
+                    "when": "false"
+                }
+            ],
+            "android": [
+                {
+                    "command": "android.builddebugapk"
+                },
+                {
+                    "command": "android.buildreleaseapk"
+                },
+                {
+                    "command": "android.buildsignedreleaseapk"
+                },
+                {
+                    "command": "android.cleanproject"
+                }
+            ],
+            "editor/title": [
+                {
+                    "when": "android.enabled",
+                    "command": "android.generatedebugapkandinstallondevice",
+                    "group": "navigation"
+                },
+                {
+                    "when": "android.enabled",
+                    "command": "android.launchsdkmanagergui",
+                    "group": "1_run"
+                },
+                {
+                    "submenu": "android",
+                    "when": "android.enabled"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "when": "explorerResourceIsFolder",
+                    "group": "navigation@3",
+                    "command": "android.createactivity"
+                },
+                {
+                    "when": "explorerResourceIsFolder",
+                    "group": "navigation@3",
+                    "command": "android.createservice"
+                }
+            ]
+        },
+        "walkthroughs": [
+            {
+                "id": "android.walkthrough.createproject",
+                "title": "Get started with Android",
+                "description": "Prepare the SDK and create a Java or Kotlin project.",
+                "steps": [
+                    {
+                        "id": "androidTools",
+                        "title": "Set up Java and the Android SDK",
+                        "description": "Open a trusted folder. Choose Install tools to review the Android SDK agreement before downloading missing packages.\n[Check Android tools](command:android.launchsdkmanagergui)",
+                        "media": {
+                            "image": "icon.png",
+                            "altText": "Android Full Support"
+                        },
+                        "completionEvents": [
+                            "onCommand:android.launchsdkmanagergui",
+                            "onCommand:android.createproject"
+                        ]
+                    },
+                    {
+                        "id": "createprojectlaststep",
+                        "title": "Create project",
+                        "description": "Open an empty folder, then enter an app name and a package such as org.example.demo.\n[Create a project](command:android.createproject)",
+                        "media": {
+                            "image": "icon.png",
+                            "altText": "Android Full Support"
+                        },
+                        "completionEvents": [
+                            "onCommand:android.createproject"
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "scripts": {
+        "build": "gulp bundleJs",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint lib test/e2e gulpfile.js",
+        "format": "prettier --write \"lib/**/*.ts\" \"test/e2e/*.cjs\" gulpfile.js eslint.config.cjs",
+        "format:check": "prettier --check \"lib/**/*.ts\" \"test/e2e/*.cjs\" gulpfile.js eslint.config.cjs",
+        "check": "npm run typecheck && npm run lint && npm run format:check",
+        "test": "tsc && node --test test/e2e/setup-consent.test.cjs test/e2e/signing.test.cjs",
+        "test:e2e": "node --test test/e2e/new-project.test.cjs"
+    },
+    "dependencies": {
+        "cli-color": "^2.0.0",
+        "copy-template-dir": "^1.4.0",
+        "glob": "^7.1.7",
+        "jsonc-parser": "^2.1.1",
+        "mvdir": "^1.0.21",
+        "promise.any": "^2.0.2",
+        "reflect-metadata": "^0.2.2",
+        "source-map-support": "^0.5.19",
+        "string-env-interpolation": "^1.0.1",
+        "tsyringe": "4.10.0",
+        "vscode-languageclient": "^5.3.0-next.4",
+        "which": "^2.0.2",
+        "vscode-jsonrpc": "4.0.0"
+    },
+    "devDependencies": {
+        "@types/cli-color": "^2.0.1",
+        "@types/glob": "^7.1.4",
+        "@types/node": "^20.17.10",
+        "@types/promise.any": "^2.0.0",
+        "@types/source-map-support": "^0.5.4",
+        "@types/vscode": "1.85.0",
+        "@types/which": "^2.0.1",
+        "del": "^6.0.0",
+        "gulp": "^4.0.2",
+        "ts-loader": "^9.2.5",
+        "typescript": "5.7.3",
+        "webpack": "^5.61.0",
+        "webpack-stream": "^7.0.0",
+        "eslint": "9.39.1",
+        "@typescript-eslint/parser": "8.49.0",
+        "prettier": "3.6.2",
+        "@vscode/vsce": "3.6.2",
+        "adm-zip": "0.5.16",
+        "@vscode/test-electron": "2.5.2",
+        "playwright": "1.56.1"
+    },
+    "bugs": {
+        "url": "https://github.com/AntonyDalmiere/android-support-vscode/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/AntonyDalmiere/android-support-vscode.git"
+    },
+    "homepage": "https://github.com/AntonyDalmiere/android-support-vscode#readme"
+}

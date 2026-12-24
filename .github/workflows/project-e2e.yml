@@ -1,0 +1,318 @@
+name: Android project E2E
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  setup-consent:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Test setup consent and signing
+        run: npm test
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Type check, lint and check formatting
+        run: npm run check
+      - name: Bundle the extension
+        run: npm run build
+        env:
+          NODE_OPTIONS: --openssl-legacy-provider
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '14'
+      - uses: actions/cache/restore@v5
+        id: servers
+        with:
+          path: |
+            dist/java-language-server
+            dist/kotlin-language-server
+          key: linux-jdk14-servers-v1-${{ hashFiles('java-language-server/**', 'kotlin-language-server/**') }}
+      - name: Build the Java language server
+        if: steps.servers.outputs.cache-hit != 'true'
+        working-directory: java-language-server
+        run: |
+          if [ ! -f src/main/java/com/google/devtools/build/lib/analysis/AnalysisProtos.java ]; then
+            mvn -B -q dependency:get -Dartifact=com.google.protobuf:protoc:3.9.1:exe:linux-x86_64
+            cp ~/.m2/repository/com/google/protobuf/protoc/3.9.1/protoc-3.9.1-linux-x86_64.exe "$RUNNER_TEMP/protoc"
+            chmod +x "$RUNNER_TEMP/protoc"
+            PATH="$RUNNER_TEMP:$PATH" bash scripts/gen_proto.sh
+          fi
+          mvn -B -q package -DskipTests
+          chmod +x dist/*linux.sh
+          mkdir -p ../dist/java-language-server/java-language-server
+          cp -r dist ../dist/java-language-server/java-language-server/
+      - name: Build the Kotlin language server
+        if: steps.servers.outputs.cache-hit != 'true'
+        working-directory: kotlin-language-server
+        run: |
+          bash gradlew --gradle-user-home "$RUNNER_TEMP/kotlin-build" --no-daemon --max-workers=2 :server:installDist
+          dest=../dist/kotlin-language-server/kotlin-language-server/server/build/install
+          mkdir -p "$dest"
+          cp -r server/build/install/server "$dest/"
+      - uses: actions/cache/save@v5
+        if: steps.servers.outputs.cache-hit != 'true'
+        with:
+          path: |
+            dist/java-language-server
+            dist/kotlin-language-server
+          key: ${{ steps.servers.outputs.cache-primary-key }}
+      - name: Check the repository and packaged VSIX for legacy Android tools
+        run: |
+          test ! -e sdktools
+          ./node_modules/.bin/vsce package --no-dependencies -o "$RUNNER_TEMP/android-support.vsix"
+          unzip -Z1 "$RUNNER_TEMP/android-support.vsix" > "$RUNNER_TEMP/vsix-files.txt"
+          grep -Fx 'extension/dist/main.js' "$RUNNER_TEMP/vsix-files.txt"
+          grep -q '^extension/dist/java-language-server/.*\.jar$' "$RUNNER_TEMP/vsix-files.txt"
+          grep -q '^extension/dist/kotlin-language-server/.*\.jar$' "$RUNNER_TEMP/vsix-files.txt"
+          if grep -Ei '(^|/)(sdktools/|sdkmanager\.jar$|archquery\.jar$)' "$RUNNER_TEMP/vsix-files.txt"; then
+            echo 'Unexpected legacy SDK files in the VSIX'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: extension-vsix
+          path: ${{ runner.temp }}/android-support.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - uses: actions/download-artifact@v6
+        with:
+          name: extension-vsix
+          path: package
+      - name: Extract the exact VSIX under test
+        run: node -e "new (require('adm-zip'))('package/android-support.vsix').extractAllTo('package', true)"
+      - name: Isolate desktop build caches
+        shell: bash
+        run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle-e2e" >> "$GITHUB_ENV"
+      - name: Run VS Code, managed SDK, APK and Java/Kotlin tests
+        env:
+          ANDROID_E2E: '1'
+          ANDROID_E2E_MANAGED: '1'
+          ANDROID_E2E_EXTENSION: ${{ github.workspace }}/package/extension
+          ANDROID_E2E_APK: ${{ runner.temp }}/device.apk
+        run: npm run test:e2e
+      - name: Show desktop build failures
+        if: failure()
+        shell: bash
+        run: |
+          for log in "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log; do
+            if [ -f "$log" ]; then
+              grep -A 15 -E 'FAILURE:|What went wrong:|error: |^e: ' "$log" | tail -60 || true
+            fi
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk-${{ matrix.os }}
+          path: ${{ runner.temp }}/device.apk
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: desktop-failure-${{ matrix.os }}
+          path: ${{ runner.temp }}/android-e2e-*.png
+          if-no-files-found: ignore
+          retention-days: 3
+
+  project-wizard:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - uses: actions/download-artifact@v6
+        with:
+          name: extension-vsix
+          path: package
+      - name: Extract the exact VSIX under test
+        run: node -e "new (require('adm-zip'))('package/android-support.vsix').extractAllTo('package', true)"
+      - name: Prepare the Android emulator independently of the extension
+        run: |
+          # API 31 images require over 7 GB of free space at boot. This app has no native code.
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
+            for ndk in "$ANDROID_HOME"/ndk/*; do
+              [[ -d "$ndk" ]] || continue
+              "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --uninstall "ndk;$(basename "$ndk")" > "$RUNNER_TEMP/ndk.log"
+            done
+          fi
+          df -h "$RUNNER_TEMP"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'emulator' 'system-images;android-31;google_apis;x86_64' > "$RUNNER_TEMP/sdk-install.log" || { tail -c 1000 "$RUNNER_TEMP/sdk-install.log"; exit 1; }
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n e2e -k 'system-images;android-31;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/e2e.ini"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+      - name: Run wizard, Android SDK and language tests
+        run: |
+          export ANDROID_E2E_EMULATOR=emulator-5554
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
+          # Run only the emulator with the KVM device group, leaving host permissions intact.
+          emulator=("$ANDROID_HOME/emulator/emulator")
+          if [[ ! -w /dev/kvm ]]; then
+            emulator=(sudo -n runuser -u "$(id -un)" -g kvm -- env HOME="$HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" "$ANDROID_HOME/emulator/emulator")
+          fi
+          "${emulator[@]}" -avd e2e -port 5554 -accel on -cores 2 -memory 2048 \
+            -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader_indirect \
+            -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb -s "$ANDROID_E2E_EMULATOR" emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..120}; do
+            if [[ "$(adb -s "$ANDROID_E2E_EMULATOR" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
+              break
+            fi
+            # The sudo launcher can temporarily have a different effective user during startup.
+            # Checking /proc avoids racing its credential switch with kill -0.
+            [[ -d "/proc/$emulator_pid" ]] || break
+            sleep 2
+          done
+          if [[ "$(adb -s "$ANDROID_E2E_EMULATOR" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+            tail -60 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          adb -s "$ANDROID_E2E_EMULATOR" shell input keyevent 82
+          export ANDROID_E2E_EXTENSION="$GITHUB_WORKSPACE/package/extension"
+          ANDROID_E2E_MANAGED=1 ANDROID_E2E=1 xvfb-run -a npm run test:e2e
+      - name: Show Gradle failure details
+        if: failure()
+        run: |
+          for log in "$HOME"/.gradle/daemon/*/daemon-*.out.log; do
+            if [ -f "$log" ]; then
+              grep -A 30 -E 'FAILURE:|What went wrong:|error: ' "$log" | tail -80 || true
+            fi
+          done
+      - name: Save failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: project-wizard-failures
+          path: /tmp/android-e2e-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  device:
+    needs: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: apk-*
+          path: apks
+      - name: Prepare the Android emulator independently of the extension
+        run: |
+          # API 31 images require over 7 GB of free space at boot. This app has no native code.
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
+            for ndk in "$ANDROID_HOME"/ndk/*; do
+              [[ -d "$ndk" ]] || continue
+              "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --uninstall "ndk;$(basename "$ndk")" > "$RUNNER_TEMP/ndk.log"
+            done
+          fi
+          df -h "$RUNNER_TEMP"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'emulator' 'system-images;android-31;google_apis;x86_64' > "$RUNNER_TEMP/sdk-install.log" || { tail -c 1000 "$RUNNER_TEMP/sdk-install.log"; exit 1; }
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n e2e -k 'system-images;android-31;google_apis;x86_64' -d pixel_2
+          test -f "$ANDROID_AVD_HOME/e2e.ini"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+      - name: Install and launch the Windows and macOS builds on a disposable Android emulator
+        run: |
+          export ANDROID_E2E_EMULATOR=emulator-5554
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
+          # Run only the emulator with the KVM device group, leaving host permissions intact.
+          emulator=("$ANDROID_HOME/emulator/emulator")
+          if [[ ! -w /dev/kvm ]]; then
+            emulator=(sudo -n runuser -u "$(id -un)" -g kvm -- env HOME="$HOME" ANDROID_AVD_HOME="$ANDROID_AVD_HOME" ANDROID_HOME="$ANDROID_HOME" "$ANDROID_HOME/emulator/emulator")
+          fi
+          "${emulator[@]}" -avd e2e -port 5554 -accel on -cores 2 -memory 2048 \
+            -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader_indirect \
+            -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb -s "$ANDROID_E2E_EMULATOR" emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..120}; do
+            if [[ "$(adb -s "$ANDROID_E2E_EMULATOR" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
+              break
+            fi
+            # The sudo launcher can temporarily have a different effective user during startup.
+            # Checking /proc avoids racing its credential switch with kill -0.
+            [[ -d "/proc/$emulator_pid" ]] || break
+            sleep 2
+          done
+          if [[ "$(adb -s "$ANDROID_E2E_EMULATOR" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+            tail -60 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          fi
+          adb -s "$ANDROID_E2E_EMULATOR" shell input keyevent 82
+          id=org.example.orbit.demo
+          device() { adb -s "$ANDROID_E2E_EMULATOR" "$@"; }
+          for os in windows-2025 macos-15; do
+            echo "Testing $os APK"
+            apk="apks/apk-$os/device.apk"
+            device install "$apk"
+            remote=$(device shell pm path "$id" | tr -d '\r' | sed 's/^package://')
+            device pull "$remote" "$RUNNER_TEMP/installed.apk"
+            cmp "$apk" "$RUNNER_TEMP/installed.apk"
+            for activity in JavaActivity KotlinActivity; do
+              device shell am start -W -S -n "$id/.$activity" | grep 'Status: ok'
+              pid=$(device shell pidof "$id")
+              sleep 2
+              test -n "$pid" && test "$pid" = "$(device shell pidof "$id")" || exit 1
+              device shell dumpsys activity activities | grep -i ResumedActivity | grep -F "$id/.$activity"
+            done
+            device uninstall "$id"
+          done
