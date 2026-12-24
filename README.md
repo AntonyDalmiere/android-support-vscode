@@ -4,18 +4,48 @@ Build a debug APK, install it on a connected device, and edit Java and Kotlin in
 
 ## Build your first APK
 
-1. Open a trusted Android project at its Gradle wrapper, or open an empty folder and run **Android: New Project** from the Command Palette. Try `OrbitDemo` and `org.example.orbit`.
-2. If VS Code lists missing tools, choose **Install tools**. Review [Google’s Android SDK License Agreement](https://developer.android.com/studio/terms). If you agree, check the box and choose **Accept and install**. Closing the tab cancels setup. Additional packages may require separate approval in the **Android SDK installation** output.
-3. Wait for Gradle to finish preparing the project. Run **Android: Build debug apk**. In the starter project, the result is `app/build/outputs/apk/debug/app-debug.apk`.
-4. Connect an authorized device or start an emulator, then run **Android: Install on device**. Gradle can target every connected device. Disconnect any device you want to leave untouched.
+Open a trusted Android project in the folder containing its Gradle wrapper. To start from scratch, open an empty folder and follow the prompts below.
 
-## Everyday tasks
+| Step | In VS Code |
+| --- | --- |
+| **1. Create a project**<br>Press <kbd>F1</kbd> and run **Android: New Project**. | <img src="docs/screenshots/new-project.png" width="430" alt="Android: New Project selected in the Command Palette"> |
+| **2. Name your app**<br>Enter `OrbitDemo` for the application name.<br>Use `org.example.orbit` for the package.<br>Press Enter after each prompt. | <img src="docs/screenshots/application-name.png" width="430" alt="Application name set to OrbitDemo"><br><img src="docs/screenshots/package-name.png" width="430" alt="Package name set to org.example.orbit"> |
+| **3. Check missing tools**<br>If prompted, choose **Install tools** to review the download. | <img src="docs/screenshots/install-tools.png" width="400" alt="Missing SDK packages with Install tools and Later buttons"> |
+| **4. Review the SDK license**<br>Read [Google’s Android SDK License Agreement](https://developer.android.com/studio/terms).<br>If you agree, check the box and choose **Accept and install**.<br>Closing the tab cancels setup. | <img src="docs/screenshots/sdk-terms.png" width="450" alt="SDK agreement with the checkbox clear and Accept and install disabled"> |
+
+Additional packages may require separate approval in the **Android SDK installation** output.
+
+Once Gradle finishes preparing the project, run **Android: Build debug apk**. The starter project writes the APK to `app/build/outputs/apk/debug/app-debug.apk`.
+
+Connect an authorized device or start an emulator. Run **Android: Install on device** or click the phone button in the editor toolbar. Gradle can target every connected device. Disconnect any device you want to leave untouched.
+
+<img src="docs/screenshots/install-on-device.jpg" width="120" alt="Install on device button in the editor toolbar">
+
+## Java and Kotlin features
+
+Press <kbd>F12</kbd> on a symbol to jump to its definition.
+
+| Feature | Preview |
+| --- | --- |
+| **Create an Activity or Service**<br>Right-click a package folder in `src/main/java` or `src/main/kotlin`.<br>Choose **New Activity** or **New Service**.<br>Enter a `.java` or `.kt` filename.<br>Register the component in the manifest as needed. | <img src="docs/screenshots/new-component.jpg" width="318" alt="New Activity and New Service in the Explorer menu"> |
+| **Syntax highlighting**<br>Follow the imports, types and method calls in a Kotlin Activity. | <img src="docs/screenshots/kotlin.png" width="352" alt="OrbitActivity displays a TextView in onCreate"> |
+| **Code completion**<br>Type `this.on` and press `Ctrl+Space` to see matching methods. | <img src="docs/screenshots/completion.jpg" width="352" alt="Kotlin completions for onCreate, onStartCommand and onBind"> |
+| **Diagnostics**<br>Open **Problems** to inspect errors marked in the editor. | <img src="docs/screenshots/diagnostics.jpg" width="352" alt="Red underline beneath an unknown method in onCreate"> |
+| **Signature help**<br>Type `(` after a method name to check its parameters. | <img src="docs/screenshots/signature-help.jpg" width="352" alt="The onBind hint shows an Intent parameter and an IBinder return type"> |
+| **Type information**<br>Hover over a method or constant to see its type. | <img src="docs/screenshots/hover.jpg" width="352" alt="Kotlin hover details for onBind and START_STICKY_COMPATIBILITY"> |
+| **Workspace symbols**<br>Open **Quick Open** and type `#` followed by a symbol name. | <img src="docs/screenshots/workspace-symbols.jpg" width="352" alt="Symbol search results in Quick Open"> |
+| **Find references**<br>Right-click a symbol and choose **Find All References** to see where it’s used. | <img src="docs/screenshots/references.jpg" width="352" alt="Find All References in the editor menu"> |
+
+## Manage SDK packages
+
+Run **Android: Manage SDK**, then select **Open SDK Manager**. Filter the list, check the packages you need and select **OK**. Review the destination folder before choosing **Install packages**.
+
+<img src="docs/screenshots/sdk-manager.png" width="500" alt="SDK Manager filtered to Android SDK platforms">
+
+## Release and cleanup
 
 | Goal | In VS Code |
 | --- | --- |
-| Add an Activity or Service | Right-click the package folder under `src/main/java` or `src/main/kotlin`. Select **New Activity** or **New Service** and enter a `.java` or `.kt` filename. Register the component in the manifest as needed. |
-| Explore Java or Kotlin code | Use completion, diagnostics and Go to Definition after project initialization. |
-| Add an SDK package | Run **Android: Manage SDK**, select **Open SDK Manager**, choose packages and confirm the target folder. |
 | Build a release | Run **Android: Build release apk**. For a single unsigned release APK, **Android: Build signed release apk** prompts for the keystore and credentials. |
 | Remove build outputs | Run **Android: Clean project**. |
 
