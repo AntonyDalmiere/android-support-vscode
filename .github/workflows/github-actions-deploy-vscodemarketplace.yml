@@ -1,5 +1,6 @@
 name: Test master and publish version bumps
 on:
+  workflow_dispatch: # Authentication check only
   push:
     branches: [master]
 
@@ -8,6 +9,7 @@ permissions:
 
 jobs:
   version:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     outputs:
       release: ${{ steps.compare.outputs.release }}
@@ -51,7 +53,7 @@ jobs:
 
   publish:
     needs: [version, verify]
-    if: github.ref == 'refs/heads/master' && needs.version.outputs.release == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.version.outputs.release == 'true'
     concurrency:
       group: marketplace-release
       cancel-in-progress: false
@@ -72,6 +74,12 @@ jobs:
         with:
           name: extension-vsix
           path: release
+      - name: Verify the tested package belongs to Android Full Support
+        run: |
+          set -euo pipefail
+          unzip -p release/android-support.vsix extension/package.json | jq -e --arg version "$(jq -er .version package.json)" '
+            .publisher == "AntonyDalmiere" and .name == "android-support" and .version == $version
+          '
       - name: Skip a release superseded by a later version on master
         id: latest
         env:
@@ -87,3 +95,34 @@ jobs:
       - name: Publish the tested VSIX via Marketplace Trusted Publishing
         if: steps.latest.outputs.current == 'true'
         run: ./node_modules/.bin/vsce publish --oidc --packagePath release/android-support.vsix
+
+  check-marketplace:
+    name: Verify Marketplace access without publishing
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    environment: marketplace
+    permissions:
+      id-token: write
+    steps:
+      - name: Exchange a GitHub identity for a short-lived Marketplace session
+        shell: python
+        run: |
+          import json, os, urllib.request
+
+          # Activate the policy for a private repo. Never log or store the session.
+          audience = 'marketplace.visualstudio.com'
+          identity = urllib.request.Request(
+              os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&audience=' + audience,
+              headers={'Authorization': 'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']},
+          )
+          with urllib.request.urlopen(identity, timeout=30) as response:
+              jwt = json.load(response)['value']
+          exchange = urllib.request.Request(
+              'https://marketplace.visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1',
+              data=json.dumps({'publisherName': 'AntonyDalmiere'}).encode(),
+              headers={'Authorization': 'FederatedToken ' + jwt, 'Content-Type': 'application/json'},
+          )
+          with urllib.request.urlopen(exchange, timeout=30) as response:
+              if response.status != 200 or not json.load(response):
+                  raise RuntimeError('No Marketplace session returned')
+          print('Marketplace authentication succeeded. Nothing was published.')
