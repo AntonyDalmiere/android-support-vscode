@@ -6,6 +6,10 @@ on:
     branches: [master]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      check_public_images:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,10 +90,14 @@ jobs:
             dist/java-language-server
             dist/kotlin-language-server
           key: ${{ steps.servers.outputs.cache-primary-key }}
-      - name: Check the repository and packaged VSIX for legacy Android tools
+      - name: Package the extension with third-party notices and verify its README
+        env:
+          IMAGE_BASE: ${{ vars.MARKETPLACE_IMAGES_URL }}
+          CHECK_PUBLIC_IMAGES: ${{ inputs.check_public_images }}
         run: |
           test ! -e sdktools
-          ./node_modules/.bin/vsce package --no-dependencies -o "$RUNNER_TEMP/android-support.vsix"
+          ./node_modules/.bin/vsce publish --help | grep -F -- '--oidc'
+          python3 scripts/vsix.py
           unzip -Z1 "$RUNNER_TEMP/android-support.vsix" > "$RUNNER_TEMP/vsix-files.txt"
           grep -Fx 'extension/dist/main.js' "$RUNNER_TEMP/vsix-files.txt"
           grep -q '^extension/dist/java-language-server/.*\.jar$' "$RUNNER_TEMP/vsix-files.txt"

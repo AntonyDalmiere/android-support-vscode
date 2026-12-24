@@ -30,6 +30,8 @@ jobs:
   verify:
     needs: validate
     uses: ./.github/workflows/project-e2e.yml
+    with:
+      check_public_images: true
     permissions:
       contents: read
 
@@ -37,6 +39,9 @@ jobs:
     needs: verify
     if: github.ref == 'refs/heads/master'
     environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -50,9 +55,5 @@ jobs:
         with:
           name: extension-vsix
           path: release
-      - name: Publish the exact VSIX tested by CI
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          test -n "$VSCE_PAT"
-          ./node_modules/.bin/vsce publish --packagePath release/android-support.vsix
+      - name: Publish the tested VSIX via Marketplace Trusted Publishing
+        run: ./node_modules/.bin/vsce publish --oidc --packagePath release/android-support.vsix
