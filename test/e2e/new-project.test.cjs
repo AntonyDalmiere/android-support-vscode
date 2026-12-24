@@ -135,10 +135,6 @@ async function openWizard(t, sdk = false) {
             fs.cpSync(path.join(env.ANDROID_SDK_ROOT, 'licenses'), path.join(tools, 'sdk/licenses'), {
                 recursive: true,
             });
-            fs.writeFileSync(
-                path.join(dir, 'profile', 'User', 'settings.json'),
-                JSON.stringify({ 'window.dialogStyle': 'custom' })
-            );
             const mask = path.join(dir, 'no-tools');
             fs.mkdirSync(mask);
             for (const command of ['java', 'javac', 'adb', 'gradle', 'sdkmanager']) {
@@ -390,7 +386,10 @@ if (process.env.ANDROID_E2E === '1') {
                 const sdk = path.join(tools, 'sdk');
                 const platform = (api) => path.join(sdk, 'platforms', 'android-' + api, 'android.jar');
                 const picker = page.locator('.quick-input-widget:visible');
-                const dialog = page.locator('.monaco-dialog-box:visible');
+                const dialog = page
+                    .locator('.notifications-toasts .notification-list-item')
+                    .filter({ hasText: ' · SDK: ' })
+                    .first();
                 async function openManager() {
                     await page.keyboard.press('F1');
                     await input.fill('>Android: Manage SDK');
@@ -407,15 +406,15 @@ if (process.env.ANDROID_E2E === '1') {
                 async function review() {
                     await page.keyboard.press('Enter');
                     await dialog.waitFor();
-                    const summary = await dialog.innerText();
+                    const summary = await dialog.locator('.notification-list-item-message').innerText();
                     assert.ok(summary.toLowerCase().includes(sdk.toLowerCase()), summary);
                     return summary;
                 }
-                async function apply(name) {
+                async function apply(name, operation) {
                     await dialog.getByRole('button', { name }).click();
-                    const done = status.filter({ hasText: 'Android SDK packages updated.' }).first();
+                    const hasText = 'Android SDK packages updated. ' + operation + ': platforms;android-33';
+                    const done = status.filter({ hasText }).first();
                     await done.waitFor({ timeout: 120000 });
-                    await done.waitFor({ state: 'hidden', timeout: 30000 });
                 }
                 async function findPackage(id) {
                     await input.fill(id, { timeout: 60000 });
@@ -454,7 +453,7 @@ if (process.env.ANDROID_E2E === '1') {
                 const adding = await review();
                 assert.match(adding, /Install: platforms;android-33/);
                 assert.doesNotMatch(adding, /Uninstall:/);
-                await apply(/Install packages/);
+                await apply(/Install packages/, 'Install');
                 assert.ok(fs.existsSync(platform(33)));
 
                 await openManager();
@@ -464,7 +463,7 @@ if (process.env.ANDROID_E2E === '1') {
                 const removing = await review();
                 assert.match(removing, /Uninstall: platforms;android-33/);
                 assert.doesNotMatch(removing, /Install:|android-31|platform-tools|build-tools/);
-                await apply(/Uninstall packages/);
+                await apply(/Uninstall packages/, 'Uninstall');
                 assert.ok(!fs.existsSync(platform(33)));
                 assert.ok(fs.existsSync(platform(31)));
             });
