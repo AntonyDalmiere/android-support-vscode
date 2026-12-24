@@ -22,6 +22,8 @@ for path, name in [
 
 # Webpack bundles JS dependencies without their adjacent license files.
 lock = json.loads(Path("package-lock.json").read_text())
+mit_text = (notices / "java-language-server.txt").read_text()
+mit_grant = mit_text[mit_text.index("Permission is hereby granted"):]
 with (notices / "npm.txt").open("w", encoding="utf-8") as out:
     for folder, info in sorted(lock["packages"].items()):
         if not folder or info.get("dev") or not Path(folder).is_dir():
@@ -29,9 +31,28 @@ with (notices / "npm.txt").open("w", encoding="utf-8") as out:
         root = Path(folder)
         package = json.loads((root / "package.json").read_text())
         print("\n==", package["name"], package["version"], package.get("license", ""), "==", file=out)
-        for file in sorted(root.iterdir()):
-            if file.is_file() and re.match(r"^(licen[cs]e|notice|copying)([.-]|$)", file.name, re.I):
+        files = sorted(f for f in root.iterdir() if f.is_file())
+        documents = [f for f in files if re.match(r"^(licen[cs]e|notice|copying)([.-]|$)", f.name, re.I)]
+        if documents:
+            for file in documents:
                 print(file.read_text(errors="replace"), file=out)
+            continue
+
+        # Some MIT packages put their copyright and grant only in the README.
+        readme = next((f for f in files if f.name.lower().startswith("readme")), None)
+        text = readme.read_text(errors="replace") if readme else ""
+        if "permission is hereby granted" in text.lower():
+            print(text, file=out)
+        elif package.get("license") == "MIT":
+            # Keep the declared attribution without inferring a copyright year.
+            print("Author:", package.get("author") or package.get("contributors") or "See package metadata", file=out)
+            print("Source:", package.get("homepage") or "https://www.npmjs.com/package/" + package["name"], file=out)
+            for line in text.splitlines():
+                if "copyright" in line.lower() or "©" in line:
+                    print(line, file=out)
+            print(mit_grant, file=out)
+        else:
+            raise ValueError(f"Review missing license for {folder}")
 
 # Preserve notices embedded by upstream projects in the actual runtime archives.
 with (notices / "jars.txt").open("w", encoding="utf-8") as out:
@@ -39,7 +60,14 @@ with (notices / "jars.txt").open("w", encoding="utf-8") as out:
     for jar in sorted(jars):
         print("\n==", jar, "==", file=out)
         with ZipFile(jar) as archive:
+            if "META-INF/MANIFEST.MF" in archive.namelist():
+                manifest = archive.read("META-INF/MANIFEST.MF").decode(errors="replace").replace("\r\n ", "")
+                for line in manifest.splitlines():
+                    if line.startswith(("Bundle-License:", "Bundle-Vendor:", "Bundle-Copyright:", "Implementation-Vendor:")):
+                        print(line, file=out)
             for name in sorted(archive.namelist()):
+                if name.lower() == "about.html":
+                    print(archive.read(name).decode("iso-8859-1"), file=out)
                 if re.fullmatch(r"(META-INF/)?(license|notice|copying)([.-][^/]*)?", name, re.I):
                     print(archive.read(name).decode(errors="replace"), file=out)
 
