@@ -19,10 +19,11 @@ export class GuiSdkManagerService {
         const selected = await window.showQuickPick(manager.items, {
             canPickMany: true,
             matchOnDetail: true,
-            placeHolder: 'Select packages to install in ' + manager.sdk,
+            placeHolder: 'Select packages to install. Unchecking an installed item will not remove it.',
         });
-        if (!selected || !selected.length) return;
-        const packages = selected.map((item) => item.label);
+        if (!selected) return;
+        const packages = selected.filter((item) => !item.picked).map((item) => item.label);
+        if (!packages.length) return;
         const choice = await window.showInformationMessage(
             'Install ' + packages.join(', ') + ' in ' + manager.sdk + '?',
             'Install packages',
