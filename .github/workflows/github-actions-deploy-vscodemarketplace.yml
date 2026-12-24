@@ -1,43 +1,60 @@
-name: Publish reviewed VSIX
+name: Test master and publish version bumps
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Exact package.json version to publish from master (without v)
-        required: true
-        type: string
+  push:
+    branches: [master]
 
 permissions:
   contents: read
 
-concurrency:
-  group: marketplace-release
-  cancel-in-progress: false
-
 jobs:
-  validate:
-    if: github.ref == 'refs/heads/master'
+  version:
     runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.compare.outputs.release }}
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Require an explicit matching version
+      - name: Compare package versions across the entire push
+        id: compare
+        if: github.event.created == false && github.event.forced == false && github.event.deleted == false
         env:
-          VERSION: ${{ inputs.version }}
-        run: test "$(node -p "require('./package.json').version")" = "$VERSION"
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BEFORE"
+          git show "$BEFORE:package.json" > "$RUNNER_TEMP/previous.json"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          def version(package):
+              value = package["version"]
+              if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", value):
+                  raise ValueError(f"Expected a stable major.minor.patch version, got {value!r}")
+              return tuple(map(int, value.split(".")))
+
+          previous = json.loads((Path(os.environ["RUNNER_TEMP"]) / "previous.json").read_text())
+          current = json.loads(Path("package.json").read_text())
+          lock = json.loads(Path("package-lock.json").read_text())
+          if current["version"] != lock["version"] or current["version"] != lock["packages"][""]["version"]:
+              raise ValueError("Update both package files with npm version --no-git-tag-version")
+          release = version(current) > version(previous)
+          print(f"{previous['version']} -> {current['version']}: publish={release}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(f"release={str(release).lower()}", file=out)
+          PY
 
   verify:
-    needs: validate
+    needs: version
     uses: ./.github/workflows/project-e2e.yml
     with:
-      check_public_images: true
-    permissions:
-      contents: read
+      check_public_images: ${{ needs.version.outputs.release == 'true' }}
 
   publish:
-    needs: verify
-    if: github.ref == 'refs/heads/master'
+    needs: [version, verify]
+    if: github.ref == 'refs/heads/master' && needs.version.outputs.release == 'true'
+    concurrency:
+      group: marketplace-release
+      cancel-in-progress: false
     environment: marketplace
     permissions:
       contents: read
@@ -55,5 +72,18 @@ jobs:
         with:
           name: extension-vsix
           path: release
+      - name: Skip a release superseded by a later version on master
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/package.json?ref=master" | jq -er .version)
+          if [[ "$latest" == "$(jq -er .version package.json)" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping this version because master now has $latest."
+          fi
       - name: Publish the tested VSIX via Marketplace Trusted Publishing
+        if: steps.latest.outputs.current == 'true'
         run: ./node_modules/.bin/vsce publish --oidc --packagePath release/android-support.vsix
