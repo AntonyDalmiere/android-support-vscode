@@ -83,4 +83,4 @@ npm run test:e2e
 
 Use `npm run format` to apply Prettier. The installer tests download real archives into temporary directories and exercise license refusal. The default UI tests launch VS Code with a disposable profile. Use `xvfb-run -a npm run test:e2e` on headless Linux.
 
-The [E2E workflow](.github/workflows/project-e2e.yml) builds the Java and Kotlin servers, packages the VSIX, and exercises the wizard, Android builds and editor features on Linux, Windows and macOS. Device checks use disposable Linux-hosted Android emulators. Never point the suite at a personal device. Publication is a separate manual workflow.
+The [E2E workflow](.github/workflows/project-e2e.yml) builds the Java and Kotlin servers, packages the VSIX, and exercises the wizard, Android builds and editor features on Linux, Windows and macOS. Device checks use disposable Linux-hosted Android emulators. Never point the suite at a personal device. A regular push to `master` that increases the version in `package.json` automatically publishes the tested VSIX after the release checks pass. See the [release guide](RELEASE.md) before bumping the version.
