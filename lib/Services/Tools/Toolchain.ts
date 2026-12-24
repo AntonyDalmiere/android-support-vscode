@@ -284,14 +284,17 @@ export async function listSdkPackages(context: ExtensionContext) {
     if (!current || !(await confirmSdkTerms(context))) return undefined;
     const { java, sdk } = current;
     // Keep downloaded executables in extension storage, even for an external SDK.
-    const args = await managerArgs(java, sdk, join(context.globalStoragePath, 'tools', 'sdk'));
-    const { stdout } = await run(join(java, 'bin', 'java' + exe), [...args, '--list'], {
-        cwd: sdk,
-        env: toolEnv(),
-        windowsHide: true,
-        maxBuffer: 8 * 1024 * 1024,
-        encoding: 'utf8',
-    });
+    const toolsRoot = join(context.globalStoragePath, 'tools', 'sdk');
+    const args = await managerArgs(java, sdk, toolsRoot);
+    const invoke = (...flags: string[]) =>
+        run(join(java, 'bin', 'java' + exe), [...args, ...flags], {
+            cwd: sdk,
+            env: toolEnv(),
+            windowsHide: true,
+            maxBuffer: 8 * 1024 * 1024,
+            encoding: 'utf8',
+        });
+    const { stdout } = await invoke('--list');
     const [local, available] = stdout.split('Available Packages:');
     if (!available) throw new Error('Could not read the available Android SDK packages.');
 
@@ -307,10 +310,30 @@ export async function listSdkPackages(context: ExtensionContext) {
     }
     addPackages(local.split(/Installed packages:/i)[1] || '', true);
     addPackages(available.split('Available Updates:')[0], false);
+
+    async function checkPackages(packages: string[], expected: boolean) {
+        const result = await invoke('--list_installed');
+        const paths = new Set(result.stdout.split(/\r?\n/).map((line) => line.split('|')[0].trim()));
+        const failed = packages.filter((id) => paths.has(id) !== expected);
+        if (failed.length) {
+            const action = expected ? 'install' : 'uninstall';
+            throw new Error('SDK Manager could not ' + action + ': ' + failed.join(', '));
+        }
+    }
+
     return {
         sdk,
         items: [...items.values()],
-        install: (packages: string[]) => installPackages(java, sdk, packages, args),
+        async install(packages: string[]) {
+            await installPackages(java, sdk, packages, args);
+            await checkPackages(packages, true);
+        },
+        async uninstall(packages: string[]) {
+            await invoke('--uninstall', ...packages);
+            // Removing the command-line tools themselves can also remove this sdkmanager.
+            const jar = join(toolsRoot, 'cmdline-tools', 'latest', 'lib', 'sdkmanager-classpath.jar');
+            if (existsSync(jar)) await checkPackages(packages, false);
+        },
     };
 }
 
