@@ -382,7 +382,7 @@ if (process.env.ANDROID_E2E === '1') {
             assert.fail(message);
         }
         if (process.env.ANDROID_E2E_MANAGED === '1') {
-            await t.test('Manage SDK lists real Google packages and cancels without installing', async () => {
+            await t.test('Manage SDK checks installed packages and offers only new selections', async () => {
                 const picker = page.locator('.quick-input-widget:visible');
                 await page.keyboard.press('F1');
                 await input.fill('>Android: Manage SDK');
@@ -395,13 +395,30 @@ if (process.env.ANDROID_E2E === '1') {
                     .getByRole('button', { name: /Open SDK Manager/i })
                     .first()
                     .click({ timeout: 15000 });
-                await input.fill('platforms;android-33', { timeout: 60000 });
-                await picker
-                    .locator('.monaco-list-row')
-                    .filter({ hasText: 'platforms;android-33' })
-                    .first()
-                    .waitFor({ timeout: 15000 });
-                await page.keyboard.press('Escape');
+                async function findPackage(id) {
+                    await input.fill(id, { timeout: 60000 });
+                    const row = picker.locator('.monaco-list-row').filter({ hasText: id }).first();
+                    await row.waitFor({ timeout: 15000 });
+                    return row;
+                }
+                const checked = (row) =>
+                    row.evaluate((element) => {
+                        const checkbox = element.querySelector('input[type="checkbox"]');
+                        if (checkbox) return checkbox.checked;
+                        const target = element.querySelector('[aria-checked]') || element;
+                        return target.getAttribute('aria-checked') === 'true';
+                    });
+                const installed = await findPackage('platforms;android-31');
+                assert.equal(await checked(installed), true);
+                assert.match(await installed.innerText(), /Installed/);
+                const available = await findPackage('platforms;android-33');
+                assert.equal(await checked(available), false);
+                await available.click();
+                assert.equal(await checked(available), true);
+                await page.keyboard.press('Enter');
+                const confirm = status.filter({ hasText: 'Install platforms;android-33 in ' }).first();
+                await confirm.waitFor();
+                await page.getByRole('button', { name: 'Cancel', exact: true }).first().click();
                 await picker.waitFor({ state: 'hidden' });
             });
         }
