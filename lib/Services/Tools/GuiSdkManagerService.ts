@@ -29,17 +29,14 @@ export class GuiSdkManagerService {
         const uninstall = [...installed].filter((id) => !wanted.has(id));
         if (!install.length && !uninstall.length) return;
 
-        const changes = ['SDK: ' + manager.sdk];
-        if (install.length) changes.push('Install: ' + install.join(', '));
+        const changes: string[] = [];
         if (uninstall.length) changes.push('Uninstall: ' + uninstall.join(', '));
+        if (install.length) changes.push('Install: ' + install.join(', '));
         let action = 'Apply changes';
         if (!uninstall.length) action = 'Install packages';
         if (!install.length) action = 'Uninstall packages';
-        const choice = await window.showWarningMessage(
-            'Apply Android SDK changes?',
-            { modal: true, detail: changes.join('\n\n') },
-            action
-        );
+        const summary = changes.join(' · ') + ' · SDK: ' + manager.sdk;
+        const choice = await window.showWarningMessage(summary, action, 'Cancel');
         if (choice !== action) return;
 
         await window.withProgress(
@@ -56,6 +53,6 @@ export class GuiSdkManagerService {
                 }
             }
         );
-        window.showInformationMessage('Android SDK packages updated.');
+        window.showInformationMessage('Android SDK packages updated. ' + changes.join(' · '));
     }
 }
