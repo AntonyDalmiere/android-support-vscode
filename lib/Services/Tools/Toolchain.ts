@@ -292,17 +292,26 @@ export async function listSdkPackages(context: ExtensionContext) {
         maxBuffer: 8 * 1024 * 1024,
         encoding: 'utf8',
     });
-    const available = stdout.split('Available Packages:')[1];
+    const [local, available] = stdout.split('Available Packages:');
     if (!available) throw new Error('Could not read the available Android SDK packages.');
-    const items = available
-        .split('Available Updates:')[0]
-        .split(/\r?\n/)
-        .map((line) => {
-            const [label, description, detail] = line.split('|').map((value) => value.trim());
-            return { label, description, detail };
-        })
-        .filter((item) => item.detail && item.label !== 'Path' && /^[a-z][\w.;+-]*$/.test(item.label));
-    return { sdk, items, install: (packages: string[]) => installPackages(java, sdk, packages, args) };
+
+    // Package paths identify components across sections, even when the catalog has a newer revision.
+    const items = new Map<string, { label: string; description: string; detail: string; picked: boolean }>();
+    function addPackages(section: string, picked: boolean) {
+        for (const line of section.split(/\r?\n/)) {
+            const [label, version, detail] = line.split('|').map((value) => value.trim());
+            if (!detail || !/^[a-z][\w.;+-]*$/.test(label) || items.has(label)) continue;
+            const description = picked ? 'Installed · ' + version : version;
+            items.set(label, { label, description, detail, picked });
+        }
+    }
+    addPackages(local.split(/Installed packages:/i)[1] || '', true);
+    addPackages(available.split('Available Updates:')[0], false);
+    return {
+        sdk,
+        items: [...items.values()],
+        install: (packages: string[]) => installPackages(java, sdk, packages, args),
+    };
 }
 
 async function installPackages(java: string, sdk: string, packages: string[], manager?: string[]) {
