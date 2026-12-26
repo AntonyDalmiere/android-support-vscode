@@ -268,7 +268,7 @@
         "format": "prettier --write \"lib/**/*.ts\" \"test/e2e/*.cjs\" gulpfile.js eslint.config.cjs",
         "format:check": "prettier --check \"lib/**/*.ts\" \"test/e2e/*.cjs\" gulpfile.js eslint.config.cjs",
         "check": "npm run typecheck && npm run lint && npm run format:check",
-        "test": "tsc && node --test test/e2e/setup-consent.test.cjs test/e2e/signing.test.cjs",
+        "test": "tsc && node --test test/e2e/setup-consent.test.cjs test/e2e/signing.test.cjs test/e2e/sdk-packages.test.cjs",
         "test:e2e": "node --test test/e2e/new-project.test.cjs"
     },
     "dependencies": {

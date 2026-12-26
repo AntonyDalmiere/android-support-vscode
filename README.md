@@ -38,7 +38,9 @@ Press <kbd>F12</kbd> on a symbol to jump to its definition.
 
 ## Manage SDK packages
 
-Run **Android: Manage SDK**, then select **Open SDK Manager**. Filter the list, check the packages you need and select **OK**. Review the destination folder before choosing **Install packages**.
+Run **Android: Manage SDK**, then select **Open SDK Manager**. Browse packages by category or search by name or package ID. System images are grouped by API level.
+
+Installed packages are checked. Check a package to install it or uncheck one to remove it. Select **OK** to review all changes and the SDK folder. Cancel to leave the SDK unchanged.
 
 <img src="docs/screenshots/sdk-manager.png" width="500" alt="SDK Manager filtered to Android SDK platforms">
 

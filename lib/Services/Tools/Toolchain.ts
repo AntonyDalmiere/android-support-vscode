@@ -9,6 +9,7 @@ import { promisify } from 'util';
 import { URL } from 'url';
 import { ExtensionContext, ProgressLocation, ViewColumn, window, workspace } from 'vscode';
 import which from 'which';
+import { parseSdkPackages } from './SdkPackages';
 
 // Release archives are pinned, including the digest. Never execute a downloaded installer.
 const cliHashes: Record<string, string> = {
@@ -324,21 +325,7 @@ export async function listSdkPackages(context: ExtensionContext) {
             encoding: 'utf8',
         });
     const { stdout } = await invoke('--list');
-    const [local, available] = stdout.split('Available Packages:');
-    if (!available) throw new Error('Could not read the available Android SDK packages.');
-
-    // Package paths identify components across sections, even when the catalog has a newer revision.
-    const items = new Map<string, { label: string; description: string; detail: string; picked: boolean }>();
-    function addPackages(section: string, picked: boolean) {
-        for (const line of section.split(/\r?\n/)) {
-            const [label, version, detail] = line.split('|').map((value) => value.trim());
-            if (!detail || !/^[a-z][\w.;+-]*$/.test(label) || items.has(label)) continue;
-            const description = picked ? 'Installed · ' + version : version;
-            items.set(label, { label, description, detail, picked });
-        }
-    }
-    addPackages(local.split(/Installed packages:/i)[1] || '', true);
-    addPackages(available.split('Available Updates:')[0], false);
+    const items = parseSdkPackages(stdout);
 
     async function checkPackages(packages: string[], expected: boolean) {
         const result = await invoke('--list_installed');
@@ -352,7 +339,7 @@ export async function listSdkPackages(context: ExtensionContext) {
 
     return {
         sdk,
-        items: [...items.values()],
+        items,
         async install(packages: string[]) {
             await installPackages(java, sdk, packages, args);
             await checkPackages(packages, true);

@@ -408,7 +408,7 @@ if (process.env.ANDROID_E2E === '1') {
                         .click({ timeout: 15000 });
                 }
                 async function review() {
-                    await page.keyboard.press('Enter');
+                    await picker.getByRole('button', { name: /^OK$/i }).click();
                     await dialog.waitFor();
                     const summary = await dialog.locator('.notification-list-item-message').innerText();
                     assert.ok(summary.toLowerCase().includes(sdk.toLowerCase()), summary);
@@ -416,13 +416,18 @@ if (process.env.ANDROID_E2E === '1') {
                 }
                 async function apply(name, operation) {
                     await dialog.getByRole('button', { name }).click();
-                    const hasText = 'Android SDK packages updated. ' + operation + ': platforms;android-33';
-                    const done = status.filter({ hasText }).first();
+                    const message = 'Android SDK packages updated. ' + operation + ': platforms;android-33';
+                    const done = status.filter({ hasText: new RegExp(RegExp.escape(message) + '$') }).first();
                     await done.waitFor({ timeout: 120000 });
                 }
-                async function findPackage(id) {
-                    await input.fill(id, { timeout: 60000 });
-                    const row = picker.locator('.monaco-list-row').filter({ hasText: id }).first();
+                async function findPackage(id, query = id) {
+                    await input.fill(query, { timeout: 60000 });
+                    // A highlighted substring inside android-33-ext5 also matches getByText('...33').
+                    // Match the entire detail line so only the exact package can be selected.
+                    const detail = page.locator('.quick-input-list-label-meta', {
+                        hasText: new RegExp('^' + RegExp.escape(id) + '$'),
+                    });
+                    const row = picker.locator('.monaco-list-row').filter({ has: detail });
                     await row.waitFor({ timeout: 15000 });
                     return row;
                 }
@@ -436,7 +441,11 @@ if (process.env.ANDROID_E2E === '1') {
                 assert.ok(fs.existsSync(platform(31)));
                 assert.ok(!fs.existsSync(platform(33)));
                 await openManager();
-                const installed = await findPackage('platforms;android-31');
+                await picker.getByText('SDK Tools', { exact: true }).waitFor({ timeout: 60000 });
+                const toolsRow = await findPackage('platform-tools');
+                assert.equal(await checked(toolsRow), true);
+                const installed = await findPackage('platforms;android-31', 'Android SDK Platform 31');
+                assert.match(await installed.innerText(), /Android SDK Platform 31/);
                 assert.equal(await checked(installed), true);
                 assert.match(await installed.innerText(), /Installed/);
                 await installed.click();
@@ -444,8 +453,8 @@ if (process.env.ANDROID_E2E === '1') {
                 assert.equal(await checked(available), false);
                 await available.click();
                 const mixed = await review();
-                assert.match(mixed, /Install: platforms;android-33/);
-                assert.match(mixed, /Uninstall: platforms;android-31/);
+                assert.ok(mixed.includes('Install: platforms;android-33 · SDK:'), mixed);
+                assert.ok(mixed.includes('Uninstall: platforms;android-31 · Install:'), mixed);
                 await dialog.getByRole('button', { name: /Cancel/ }).click();
                 await dialog.waitFor({ state: 'hidden' });
                 assert.ok(fs.existsSync(platform(31)));
@@ -455,7 +464,7 @@ if (process.env.ANDROID_E2E === '1') {
                 const fresh = await findPackage('platforms;android-33');
                 await fresh.click();
                 const adding = await review();
-                assert.match(adding, /Install: platforms;android-33/);
+                assert.ok(adding.includes('Install: platforms;android-33 · SDK:'), adding);
                 assert.doesNotMatch(adding, /Uninstall:/);
                 await apply(/Install packages/, 'Install');
                 assert.ok(fs.existsSync(platform(33)));
@@ -465,7 +474,7 @@ if (process.env.ANDROID_E2E === '1') {
                 assert.equal(await checked(added), true);
                 await added.click();
                 const removing = await review();
-                assert.match(removing, /Uninstall: platforms;android-33/);
+                assert.ok(removing.includes('Uninstall: platforms;android-33 · SDK:'), removing);
                 assert.doesNotMatch(removing, /Install:|android-31|platform-tools|build-tools/);
                 await apply(/Uninstall packages/, 'Uninstall');
                 assert.ok(!fs.existsSync(platform(33)));
