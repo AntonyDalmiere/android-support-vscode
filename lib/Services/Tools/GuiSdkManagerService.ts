@@ -1,5 +1,6 @@
 import { container, singleton } from 'tsyringe';
-import { ExtensionContext, ProgressLocation, window } from 'vscode';
+import { ExtensionContext, ProgressLocation, QuickPickItem, QuickPickItemKind, window } from 'vscode';
+import { groupSdkPackages } from './SdkPackages';
 import { listSdkPackages } from './Toolchain';
 
 @singleton()
@@ -16,15 +17,29 @@ export class GuiSdkManagerService {
         if (!manager) return;
         if (!manager.items.length)
             throw new Error('No Android SDK packages available. Check your connection.');
-        const installed = new Set(manager.items.filter((item) => item.picked).map((item) => item.label));
-        const selected = await window.showQuickPick(manager.items, {
+        const installed = new Set(manager.items.filter((item) => item.installed).map((item) => item.id));
+        const picks: (QuickPickItem & { packageId?: string })[] = [];
+        for (const group of groupSdkPackages(manager.items)) {
+            picks.push({ kind: QuickPickItemKind.Separator, label: group.heading });
+            for (const pkg of group.items) {
+                picks.push({
+                    packageId: pkg.id,
+                    label: pkg.name,
+                    description: pkg.installed ? 'Installed · ' + pkg.version : pkg.version,
+                    detail: pkg.id,
+                    picked: pkg.installed,
+                });
+            }
+        }
+        const selected = await window.showQuickPick(picks, {
             canPickMany: true,
             matchOnDetail: true,
-            placeHolder: 'Check to install or uncheck to uninstall. Press Enter to review changes.',
+            matchOnDescription: true,
+            placeHolder: 'Check to install or uncheck to uninstall. Click OK to review changes.',
         });
         if (!selected) return;
 
-        const wanted = new Set(selected.map((item) => item.label));
+        const wanted = new Set(selected.flatMap((item) => (item.packageId ? [item.packageId] : [])));
         const install = [...wanted].filter((id) => !installed.has(id));
         const uninstall = [...installed].filter((id) => !wanted.has(id));
         if (!install.length && !uninstall.length) return;
