@@ -1,7 +1,6 @@
 import { projectFolder } from './projectFolder';
 import { toolEnv } from './Services/Tools/Toolchain';
 import { spawn } from 'child_process';
-import EventEmitter = require('events');
 import glob = require('glob');
 import { container } from 'tsyringe';
 import { window, commands, tasks, ProgressLocation, ExtensionContext, CancellationToken } from 'vscode';
@@ -132,130 +131,110 @@ function isFixableError(initializeResult: InitialieationFailure): initializeResu
     return 'possibleFix' in initializeResult;
 }
 async function initialize(): Promise<InitializeResult> {
-    const evtEmitter = new EventEmitter();
-    let cancelled: boolean = false;
-    window.withProgress(
+    return window.withProgress(
         { location: ProgressLocation.Notification, title: 'Initialize Android', cancellable: true },
-        (progress, cancelToken: CancellationToken) => {
-            return new Promise<void>((res) => {
-                const interval = setInterval(() => {
-                    if (Math.random() < 0.35) {
-                        evtEmitter.emit('fake', Math.floor(Math.random() * 4));
-                    }
-                }, 3500);
-                cancelToken.onCancellationRequested((_) => {
-                    cancelled = true;
-                    evtEmitter.emit('end');
-                });
-                evtEmitter.on('java', (message: string) => progress.report({ message, increment: 5 }));
-                evtEmitter.on('androidsdk', (message: string) => progress.report({ message, increment: 3 }));
-                evtEmitter.on('0', (message: string) => progress.report({ message, increment: 10 }));
-                evtEmitter.on('1', (message: string) => progress.report({ message, increment: 20 }));
-                evtEmitter.on('2', (message: string) => progress.report({ message, increment: 20 }));
-                evtEmitter.on('3', (message: string) => progress.report({ message, increment: 15 }));
-                evtEmitter.on('fake', (nbr: number) => progress.report({ increment: nbr }));
-                evtEmitter.on('end', () => {
-                    clearInterval(interval);
-                    res();
-                });
-            });
+        async (progress, token) => {
+            let completed = 0;
+            const report = (percent: number, message: string) => {
+                progress.report({ increment: percent - completed, message });
+                completed = percent;
+            };
+            return initializeProject(token, report);
         }
     );
+}
 
-    evtEmitter.emit('java', 'Check Java existence.');
+async function initializeProject(
+    token: CancellationToken,
+    report: (percent: number, message: string) => void
+): Promise<InitializeResult> {
+    report(5, 'Checking Java');
     try {
         if (!(await container.resolve(JavaService).isToolInstalled())) {
             throw new Error("Can't find java at JAVA_HOME.");
         }
     } catch (e: unknown) {
-        evtEmitter.emit('end');
         return new JavaNotFoundError((e as Error).message);
     }
-    if (cancelled) {
+    if (token.isCancellationRequested) {
         return 'cancel';
     }
-    evtEmitter.emit('androidsdk', 'Check android SDK ⭘');
+    report(10, 'Checking Android SDK');
     try {
         if (!(await container.resolve(AndroidSDKService).isToolInstalled())) {
             throw new Error('Android SDK not found.');
         }
     } catch (e: unknown) {
-        evtEmitter.emit('end');
         return new AndroidSDKNotfoundError((e as Error).message);
     }
-    if (cancelled) {
+    if (token.isCancellationRequested) {
         return 'cancel';
     }
     try {
+        report(15, 'Checking android.jar');
         if (!(await container.resolve(AndroidJarSDKService).isToolInstalled())) {
             throw new Error('Android.jar not found.');
         }
-        if (cancelled) {
+        if (token.isCancellationRequested) {
             return 'cancel';
         }
-        evtEmitter.emit('androidsdk', 'Check android SDK ◔');
+        report(20, 'Checking apksigner');
         if (!(await container.resolve(ApksignerService).isToolInstalled())) {
             throw new Error('apksigner not found.');
         }
-        if (cancelled) {
+        if (token.isCancellationRequested) {
             return 'cancel';
         }
-        evtEmitter.emit('androidsdk', 'Check android SDK ◑');
-
+        report(25, 'Checking zipalign');
         if (!(await container.resolve(ZipalignService).isToolInstalled())) {
             throw new Error('zipalign not found.');
         }
-        if (cancelled) {
+        if (token.isCancellationRequested) {
             return 'cancel';
         }
-        evtEmitter.emit('androidsdk', 'Check android SDK ◕');
-        console.log(await container.resolve(AdbService).getExecutablePath());
+        report(30, 'Checking adb');
         if (!(await container.resolve(AdbService).isToolInstalled())) {
             throw new Error('adb not found.');
         }
     } catch (e: unknown) {
-        evtEmitter.emit('end');
         return new AndroidComponentNotfoundError((e as Error).message);
     }
-    if (cancelled) {
+    if (token.isCancellationRequested) {
         return 'cancel';
     }
-    evtEmitter.emit('0', 'Initialize Gradle 1/2.');
+    report(35, 'Checking the Gradle wrapper');
     try {
         if (!(await container.resolve(GradleService).isToolInstalled())) {
-            evtEmitter.emit('end');
             return new Error('Gradle not found in the project.');
         }
-        if (cancelled) {
+        if (token.isCancellationRequested) {
             return 'cancel';
         }
-        evtEmitter.emit('1', 'Initalise gradle 2/2.');
+        report(40, 'Preparing the Gradle wrapper');
         await container.resolve(GradleService).markAsExecutable();
     } catch (e: unknown) {
-        evtEmitter.emit('end');
         return new Error("Can't interact with gradle.\n" + (e as Error).message);
     }
-    if (cancelled) {
+    if (token.isCancellationRequested) {
         return 'cancel';
     }
-    evtEmitter.emit('2', 'Generate resources.');
+    report(45, 'Generating Android resources');
     try {
         await checkRJar();
     } catch (e: unknown) {
-        evtEmitter.emit('end');
         return new RjarError("Can't generate resources.");
     }
-    if (cancelled) {
+    if (token.isCancellationRequested) {
         return 'cancel';
     }
-    evtEmitter.emit('3', 'Download dependencies.');
+    report(75, 'Downloading Gradle dependencies');
     try {
         await downloadDependencies(container.resolve(GradleService), container.resolve(LogService));
     } catch (e: unknown) {
-        evtEmitter.emit('end');
         return new Error("Can't update app dependencies.");
     }
-    evtEmitter.emit('end');
+    if (token.isCancellationRequested) return 'cancel';
+    report(100, 'Android project ready');
     return 'ok';
 }
 async function checkRJar() {

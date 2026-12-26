@@ -353,6 +353,10 @@ if (process.env.ANDROID_E2E === '1') {
             await checkbox.check();
             assert.equal(await install.isEnabled(), true);
             await install.click();
+            const setup = page.locator('.notifications-toasts .monaco-list-row').filter({
+                hasText: 'Preparing Android tools',
+            });
+            await setup.locator('.monaco-progress-container.discrete').waitFor({ timeout: 30000 });
         }
         const status = page.locator('.notifications-toasts .notification-list-item-message');
         const result = status

@@ -78,17 +78,43 @@ function response(url: string, remaining = 6): Promise<import('http').IncomingMe
     });
 }
 
-async function installArchive(target: string, url: string, digest: string, jar?: string) {
+type Report = (percent: number, message: string) => void;
+
+async function installArchive(
+    target: string,
+    url: string,
+    digest: string,
+    label: string,
+    report?: Report,
+    jar?: string
+) {
     if (!digest) throw new Error('No verified archive for ' + process.platform + '/' + process.arch);
     await fs.mkdir(dirname(target), { recursive: true });
     const temp = await fs.mkdtemp(join(dirname(target), '.download-'));
     try {
         const file = join(temp, url.endsWith('.zip') ? 'tools.zip' : 'jdk.tar.gz');
+        report?.(0, 'Downloading ' + label);
         const res = await response(url);
         const hash = createHash('sha256');
-        res.on('data', (part) => hash.update(part));
+        const size = Number(res.headers['content-length']);
+        let received = 0;
+        let previous = -1;
+        res.on('data', (part: Buffer) => {
+            hash.update(part);
+            received += part.length;
+            if (!report) return;
+            const known = Number.isFinite(size) && size > 0;
+            const mib = Math.floor(received / (1024 * 1024));
+            const value = known ? Math.min(100, Math.floor((100 * received) / size)) : mib;
+            if (value === previous) return;
+            previous = value;
+            const amount = known ? value + '%' : value + ' MiB';
+            report(known ? value * 0.85 : 0, 'Downloading ' + label + ' · ' + amount);
+        });
         await transfer(res, createWriteStream(file, { flags: 'wx' }));
+        report?.(86, 'Verifying ' + label);
         if (hash.digest('hex') !== digest) throw new Error('SHA-256 mismatch for ' + url.split('/').pop());
+        report?.(90, 'Extracting ' + label);
         const out = join(temp, 'unpacked');
         await fs.mkdir(out);
         if (jar) {
@@ -150,7 +176,7 @@ function findJava(root: string, major: 11 | 17): string | undefined {
     return homes.find((home) => !!home && javaVersion(home) === major);
 }
 
-async function installJava(root: string, major: 11 | 17): Promise<string> {
+async function installJava(root: string, major: 11 | 17, report: Report): Promise<string> {
     const { tag, hashes } = releases[major];
     const arch = process.arch === 'arm64' ? 'aarch64' : process.arch;
     const os = windows ? 'windows' : mac ? 'mac' : process.platform;
@@ -169,7 +195,8 @@ async function installJava(root: string, major: 11 | 17): Promise<string> {
         '_hotspot_' +
         tag.replace('+', '_') +
         (windows ? '.zip' : '.tar.gz');
-    await installArchive(target, url, hashes[os + '_' + arch]);
+    await installArchive(target, url, hashes[os + '_' + arch], 'JDK ' + major, report);
+    report(98, 'Checking JDK ' + major);
     if (javaVersion(target) !== major) throw new Error('Invalid JDK in ' + target);
     await run(join(target, 'bin', 'javac' + exe), ['-version']);
     return target;
@@ -260,7 +287,7 @@ document.getElementById('cancel').onclick = () => vscode.postMessage('decline');
     return accepted;
 }
 
-async function managerArgs(java: string, sdk: string, toolsRoot: string) {
+async function managerArgs(java: string, sdk: string, toolsRoot: string, report?: Report) {
     const cli = join(toolsRoot, 'cmdline-tools', 'latest');
     if (!existsSync(join(cli, 'lib/sdkmanager-classpath.jar'))) {
         const os = windows ? 'win' : mac ? 'mac' : process.platform;
@@ -268,6 +295,8 @@ async function managerArgs(java: string, sdk: string, toolsRoot: string) {
             cli,
             'https://dl.google.com/android/repository/commandlinetools-' + os + '-11076708_latest.zip',
             cliHashes[os],
+            'Android command-line tools',
+            report,
             join(java, 'bin', 'jar' + exe)
         );
     }
@@ -337,8 +366,14 @@ export async function listSdkPackages(context: ExtensionContext) {
     };
 }
 
-async function installPackages(java: string, sdk: string, packages: string[], manager?: string[]) {
-    const args = [...(manager || (await managerArgs(java, sdk, sdk))), '--install', ...packages];
+async function installPackages(
+    java: string,
+    sdk: string,
+    packages: string[],
+    manager: string[],
+    report?: Report
+) {
+    const args = [...manager, '--install', ...packages];
     const child = spawn(join(java, 'bin', 'java' + exe), args, {
         cwd: sdk,
         windowsHide: true,
@@ -346,6 +381,8 @@ async function installPackages(java: string, sdk: string, packages: string[], ma
     });
     const output = window.createOutputChannel('Android SDK installation');
     let transcript = '';
+    let lastPercent = 0;
+    let tail = '';
     let declined = false;
     let reviewing = false;
     const timer = setTimeout(() => child.kill(), 15 * 60 * 1000);
@@ -362,6 +399,20 @@ async function installPackages(java: string, sdk: string, packages: string[], ma
             const receive = (chunk: Buffer) => {
                 const message = chunk.toString();
                 output.append(message);
+                if (report) {
+                    // sdkmanager redraws its progress bar with carriage returns, sometimes mid-chunk.
+                    const lines = (tail + message).split(/[\r\n]/);
+                    tail = (lines.pop() || '').slice(-120);
+                    for (const line of [...lines, tail]) {
+                        const match = line.match(/\]\s*(\d{1,3})%/);
+                        if (!match) continue;
+                        const percent = Number(match[1]);
+                        if (percent <= lastPercent || percent > 100) continue;
+                        lastPercent = percent;
+                        report(percent, 'Installing Android SDK packages · ' + percent + '%');
+                    }
+                }
+
                 transcript = (transcript + message).slice(-65536);
                 if (reviewing || !/Accept\?\s*\(y\/N\)\s*:/i.test(transcript)) return;
                 reviewing = true;
@@ -433,16 +484,37 @@ async function setup(context: ExtensionContext): Promise<boolean> {
     return window.withProgress(
         { location: ProgressLocation.Notification, title: 'Preparing Android tools' },
         async (progress) => {
-            progress.report({ message: 'Checking Java' });
-            const runtime = java || (await installJava(root, 17));
-            const gradleJava = legacy ? older || (await installJava(root, 11)) : runtime;
+            // Allocate a stage only for work this project needs. Leave room for final validation.
+            const needLegacy = legacy && !older;
+            const cli = join(sdk, 'cmdline-tools', 'latest', 'lib', 'sdkmanager-classpath.jar');
+            const needCli = packages.length > 0 && !existsSync(cli);
+            const stages = [!java, needLegacy, needCli, packages.length > 0].filter(Boolean).length;
+            let completed = 0;
+            let stage = 0;
+            const report: Report = (percent, message) => {
+                const next = Math.max(completed, Math.floor(percent));
+                progress.report({ increment: next - completed, message });
+                completed = next;
+            };
+            function nextStage(): Report {
+                const index = stage++;
+                return (percent, message) => report(2 + (95 * (index + percent / 100)) / stages, message);
+            }
+
+            report(2, 'Checking Java and Android SDK');
+            const runtime = java || (await installJava(root, 17, nextStage()));
+            const gradleJava = needLegacy ? await installJava(root, 11, nextStage()) : older || runtime;
             if (packages.length) {
-                progress.report({ message: 'Installing Android SDK packages' });
-                await installPackages(runtime, sdk, packages);
+                const args = await managerArgs(runtime, sdk, sdk, needCli ? nextStage() : undefined);
+                const installing = nextStage();
+                installing(0, 'Installing ' + packages.join(', '));
+                await installPackages(runtime, sdk, packages, args, installing);
+                report(98, 'Checking installed Android SDK components');
                 const incomplete = missing(sdk, api, build);
                 if (incomplete.length) throw new Error('Incomplete Android SDK: ' + incomplete.join(', '));
             }
             current = { java: runtime, gradleJava, sdk };
+            report(100, 'Android tools ready');
             return true;
         }
     );
