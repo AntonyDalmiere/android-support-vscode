@@ -408,7 +408,7 @@ if (process.env.ANDROID_E2E === '1') {
                         .click({ timeout: 15000 });
                 }
                 async function review() {
-                    await page.keyboard.press('Enter');
+                    await picker.getByRole('button', { name: /^OK$/i }).click();
                     await dialog.waitFor();
                     const summary = await dialog.locator('.notification-list-item-message').innerText();
                     assert.ok(summary.toLowerCase().includes(sdk.toLowerCase()), summary);
@@ -420,9 +420,14 @@ if (process.env.ANDROID_E2E === '1') {
                     const done = status.filter({ hasText }).first();
                     await done.waitFor({ timeout: 120000 });
                 }
-                async function findPackage(id) {
-                    await input.fill(id, { timeout: 60000 });
-                    const row = picker.locator('.monaco-list-row').filter({ hasText: id }).first();
+                async function findPackage(id, query = id) {
+                    await input.fill(query, { timeout: 60000 });
+                    const row = picker
+                        .locator('.monaco-list-row')
+                        .filter({
+                            has: page.getByText(id, { exact: true }),
+                        })
+                        .first();
                     await row.waitFor({ timeout: 15000 });
                     return row;
                 }
@@ -436,7 +441,11 @@ if (process.env.ANDROID_E2E === '1') {
                 assert.ok(fs.existsSync(platform(31)));
                 assert.ok(!fs.existsSync(platform(33)));
                 await openManager();
-                const installed = await findPackage('platforms;android-31');
+                await picker.getByText('SDK Tools', { exact: true }).waitFor({ timeout: 60000 });
+                const toolsRow = await findPackage('platform-tools');
+                assert.equal(await checked(toolsRow), true);
+                const installed = await findPackage('platforms;android-31', 'Android SDK Platform 31');
+                assert.match(await installed.innerText(), /Android SDK Platform 31/);
                 assert.equal(await checked(installed), true);
                 assert.match(await installed.innerText(), /Installed/);
                 await installed.click();
