@@ -3,7 +3,7 @@
     "displayName": "Android Full Support",
     "description": "Build and install Android APKs in VS Code. Create Java and Kotlin activities and services, get code completion and diagnostics, and set up the Android SDK.",
     "icon": "icon.png",
-    "version": "0.7.1",
+    "version": "0.8.0",
     "publisher": "AntonyDalmiere",
     "license": "UNLICENSED",
     "engines": {
